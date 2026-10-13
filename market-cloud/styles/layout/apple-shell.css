@@ -1,0 +1,301 @@
+/* App shell */
+body > header {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 120;
+  display: flex;
+  width: var(--sidebar-w);
+  height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 18px 12px 16px;
+  overflow: visible;
+  border: 0;
+  border-right: 1px solid var(--c-line);
+  background: var(--c-glass);
+  box-shadow: none;
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+}
+body > header h1 {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  margin: 0;
+  overflow: visible;
+  border-radius: 13px;
+  background: var(--c-surface);
+  color: transparent;
+  font-size: 0;
+  cursor: pointer;
+  box-shadow: none;
+}
+body > header h1::before {
+  content: "M" !important;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: none !important;
+  color: var(--c-on-primary);
+  font: 650 16px/1 var(--font-display);
+  padding: 0;
+  text-rendering: geometricPrecision;
+  transform: none;
+  box-shadow: none !important;
+}
+body > header h1:focus-visible { outline: 3px solid var(--c-primary-ring); outline-offset: 3px; }
+.version-badge { display: none !important; }
+body > header .grow { display: none; }
+
+.tabbar {
+  --nav-button-size: 44px;
+  --nav-icon-box: 24px;
+  --nav-icon-size: 18px;
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 10px 0 0;
+  overflow: visible;
+  background: transparent;
+}
+.tabbar::before { display: none !important; }
+.tabbar > button,
+.tabbar .nav-ai-config {
+  position: relative;
+  display: grid;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  place-content: center;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--c-muted);
+  font-size: 0 !important;
+  line-height: 0;
+  box-shadow: none !important;
+  cursor: pointer;
+  transform: none !important;
+  transition: color var(--motion-base) var(--ease-standard), background-color var(--motion-base) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+}
+.tabbar > button:hover,
+.tabbar .nav-ai-config:hover { color: var(--c-ink); background: var(--c-surface2); }
+.tabbar > button:active,
+.tabbar .nav-ai-config:active { transform: scale(.94) !important; }
+.tabbar > button.active,
+.tabbar .nav-ai-config[aria-expanded="true"] {
+  color: var(--c-primary);
+  background: var(--c-primary-soft);
+  box-shadow: none !important;
+}
+.tabbar .apple-nav-icon,
+.tabbar button .apple-nav-icon,
+.tabbar .nav-ai-config .apple-nav-icon {
+  display: grid;
+  width: var(--nav-icon-box);
+  height: var(--nav-icon-box);
+  flex: 0 0 var(--nav-icon-box);
+  place-items: center;
+  border-radius: 0;
+  background: transparent !important;
+  color: inherit;
+  line-height: 0;
+  box-shadow: none !important;
+}
+.tabbar > button > .apple-nav-icon svg,
+.tabbar .nav-ai-config > .apple-nav-icon svg {
+  display: block;
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
+  stroke-width: 1.6;
+}
+.apple-nav-reminder {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 3px);
+  z-index: 2;
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 1px solid var(--c-surface);
+  border-radius: 999px;
+  background: var(--c-warn);
+  color: var(--c-on-primary);
+  font: 700 12px/1 var(--font);
+  letter-spacing: 0;
+  pointer-events: none;
+}
+.apple-nav-reminder[hidden] { display: none; }
+.event-ai-dot { width: 5px; height: 5px; }
+.tabbar .nav-ai-workbench .event-ai-dot {
+  position: absolute;
+  top: 9px;
+  right: auto;
+  left: calc(50% + 5px);
+}
+.tabbar .nav-ai-config {
+  margin-top: 0 !important;
+}
+.tabbar .nav-ai-config::after {
+  left: 10px;
+  right: 10px;
+  top: -4px;
+}
+.tabbar .nav-ai-config .event-ai-dot {
+  position: absolute;
+  top: 9px;
+  right: auto;
+  left: calc(50% + 5px);
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 681px) {
+  .tabbar > button[data-ui-label]::after {
+    content: attr(data-ui-label);
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 10px);
+    z-index: 30;
+    display: block;
+    width: max-content;
+    max-width: 180px;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: rgba(29, 29, 31, .96);
+    color: var(--c-on-primary);
+    font: 600 11px/1.2 var(--font);
+    letter-spacing: 0;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(6px, -50%) scale(.98);
+    transform-origin: left center;
+    transition: opacity var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard), visibility 0s linear var(--motion-fast);
+  }
+  .tabbar > button[data-ui-label]:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(0, -50%) scale(1);
+    transition-delay: 120ms, 120ms, 0s;
+  }
+}
+
+.apple-system-trigger {
+  position: static;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  margin-top: auto;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--c-muted);
+}
+.apple-system-trigger:hover { background: var(--c-surface2); color: var(--c-ink); }
+body > header .hdr-actions {
+  position: absolute;
+  bottom: 16px;
+  left: 64px;
+  z-index: 170;
+  display: none;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid var(--c-line);
+  border-radius: 14px;
+  background: var(--c-glass-strong);
+  box-shadow: var(--shadow-md);
+}
+body > header .hdr-actions.open { display: grid; gap: 4px; }
+body > header .hdr-actions .toolbtn { width: 100%; min-height: 40px; justify-content: flex-start; border: 0; background: transparent; text-align: left; }
+body > header .hdr-actions .toolbtn:hover { background: var(--c-surface2); }
+body > header .hdr-sep { width: 100%; height: 1px; margin: 4px 0; }
+
+body > main:not(.public-shell) {
+  width: auto;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0 0 0 var(--sidebar-w);
+  padding: 118px clamp(28px, 4.2vw, 72px) 88px;
+  background: var(--c-surface);
+}
+body > main:not(.public-shell) > .view { width: min(100%, 1320px); margin-inline: auto; }
+.apple-topbar {
+  position: fixed;
+  inset: 0 0 auto var(--sidebar-w);
+  z-index: 110;
+  display: flex;
+  height: 60px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 clamp(28px, 4.2vw, 72px);
+  border: 0;
+  border-bottom: 1px solid var(--c-line);
+  border-radius: 0;
+  background: var(--c-glass);
+  box-shadow: none;
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+}
+.apple-product-title { display: grid; min-width: 178px; gap: 1px; line-height: 1.2; }
+.apple-product-title-line { display: flex; min-width: 0; align-items: baseline; gap: 5px; }
+.apple-product-title b { color: var(--c-ink); font-size: 14px; font-weight: 650; }
+.apple-version-badge {
+  color: var(--c-ink3);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: .72;
+}
+.apple-product-title span { color: var(--c-ink3); font-size: 10px; }
+.apple-search {
+  width: min(280px, 26vw);
+  min-height: 36px;
+  margin-left: auto;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--c-surface2);
+  box-shadow: none;
+}
+.apple-search:hover { background: var(--c-fill); }
+.apple-search:focus-within { border-color: var(--c-primary-ring); background: var(--c-surface); box-shadow: 0 0 0 3px var(--c-primary-soft); }
+.apple-search input { min-width: 0; height: 34px; font-size: 12px !important; }
+.apple-search kbd { border: 0; background: transparent; color: var(--c-ink3); box-shadow: none; }
+.apple-topbar > .grow { display: none; }
+.apple-command {
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--c-muted);
+  box-shadow: none;
+}
+.apple-command:hover { background: var(--c-surface2); color: var(--c-ink); }
+.apple-command.range { gap: 6px; padding: 0 10px; }
+.apple-command.range span { display: none; }
+.apple-command.range b { color: var(--c-ink2); font-size: 12px; font-weight: 550; }
+.apple-command.icon { width: 36px; padding: 0; }
+.apple-avatar { width: 36px; height: 36px; border: 0; background: var(--c-primary); box-shadow: none; }
+

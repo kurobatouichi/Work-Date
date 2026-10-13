@@ -1,0 +1,6 @@
+/* Compatibility entry; canonical sources are in styles/. */
+@import url("./styles/tokens/theme.css");
+@import url("./styles/reset/base.css");
+@import url("./styles/layout/apple-shell.css");
+@import url("./styles/components/apple-controls.css");
+@import url("./styles/views/apple-workspaces.css");

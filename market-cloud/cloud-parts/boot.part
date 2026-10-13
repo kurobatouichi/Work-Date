@@ -1,0 +1,25 @@
+async function boot(){
+  cloudBindAuth();
+  try{
+    await load();
+    if(!appBound){
+      bind();
+      appBound = true;
+    }
+    renderAll();
+    window.dispatchEvent(new CustomEvent('dashboard:cloud-ready',{detail:{userId:cloudSession?.user?.id||'',role:cloudAccess?.role||'viewer'}}));
+    if($('a-year') && !$('a-year').value) $('a-year').value = '2026';
+  }catch(err){
+    console.warn(err);
+    if(window.DASHBOARD_CLOUD){
+      if(!cloudConfigReady()) cloudShowLogin('Supabase 配置未填写,请先配置 config.js');
+      else if(!cloudSession) cloudShowLogin();
+      else cloudShowLogin(err.message || '云端数据读取失败');
+      return;
+    }
+    state.data = seedData();
+    if(!appBound){ bind(); appBound = true; }
+    renderAll();
+  }
+}
+boot();

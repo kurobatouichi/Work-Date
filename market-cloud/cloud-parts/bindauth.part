@@ -1,0 +1,63 @@
+function cloudCloseMembers(){const modal=$('cloud-members-modal');modal?.classList.remove('show');modal?.setAttribute('aria-hidden','true');}
+function cloudMemberRowsHtml(rows){
+  if(!rows.length)return '<div class="cloud-member-row"><div><b>尚无成员</b><small>请添加已注册账号</small></div></div>';
+  return rows.map(row=>`<div class="cloud-member-row"><div><b>${esc(row.display_name||row.email||'未命名成员')}</b><small>${esc(row.email||'')}</small></div><span>${esc(CLOUD_ROLE_LABELS[row.role]||row.role)}</span><span>${row.active?'已启用':'已停用'}</span><button type="button" data-cloud-member-edit data-email="${esc(row.email||'')}" data-name="${esc(row.display_name||'')}" data-role="${esc(row.role||'viewer')}" data-active="${row.active?'1':'0'}">编辑</button></div>`).join('');
+}
+async function cloudOpenMembers(){
+  if(!cloudCan('manage_members'))return toast('只有管理员可以维护成员权限');
+  const modal=$('cloud-members-modal'),list=$('cloud-members-list');modal?.classList.add('show');modal?.setAttribute('aria-hidden','false');if(list)list.innerHTML='<div class="cloud-member-row"><div><b>正在读取成员…</b></div></div>';
+  try{const rows=await cloudRequest('/rest/v1/dashboard_members?select=user_id,email,display_name,role,active,created_at&order=created_at.asc',{headers:{Accept:'application/json'}});if(list)list.innerHTML=cloudMemberRowsHtml(Array.isArray(rows)?rows:[]);}catch(error){if(list)list.innerHTML=`<div class="cloud-member-row"><div><b>成员读取失败</b><small>${esc(error.message||error)}</small></div></div>`;}
+}
+async function cloudSaveMember(event){
+  event.preventDefault();if(!cloudCan('manage_members'))return;
+  const button=$('cloud-member-save'),payload={target_email:$('cloud-member-email')?.value.trim(),target_role:$('cloud-member-role')?.value||'viewer',target_name:$('cloud-member-name')?.value.trim()||null,target_active:!!$('cloud-member-active')?.checked};
+  if(!payload.target_email)return toast('请填写成员邮箱');if(button)button.disabled=true;
+  try{await cloudRequest('/rest/v1/rpc/set_dashboard_member',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});toast('成员权限已保存');$('cloud-member-form')?.reset();if($('cloud-member-active'))$('cloud-member-active').checked=true;await cloudOpenMembers();}catch(error){toast(`成员权限保存失败：${error.message||error}`);}finally{if(button)button.disabled=false;}
+}
+function cloudLoginErrorMessage(error){
+  const message=String(error?.message || '登录失败');
+  if(/failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(message))return '无法连接云端服务。请检查网络，或请管理员确认云端项目是否已暂停后重试。';
+  if(/invalid login credentials/i.test(message))return '邮箱或密码不正确，请核对后重试。';
+  if(/email not confirmed/i.test(message))return '邮箱尚未验证，请先完成邮箱验证再登录。';
+  if(/rate limit|too many requests/i.test(message))return '登录请求过于频繁，请稍后重试。';
+  if(/Supabase 配置|config\.js/i.test(message))return '云端连接尚未配置，请联系管理员。';
+  return `${message.replace(/[。\s]+$/,'')}。如持续出现，请联系管理员。`;
+}
+function cloudBindAuth(){
+  if(cloudAuthBound) return;
+  cloudAuthBound = true;
+  $('cloud-login-form')?.addEventListener('submit', async e=>{
+    e.preventDefault();
+    const btn = $('cloud-login-btn');
+    const email = $('cloud-email').value.trim();
+    const password = $('cloud-password').value;
+    if(btn) btn.disabled = true;
+    if($('cloud-auth-error')) $('cloud-auth-error').textContent = '正在登录…';
+    try{
+      await cloudLogin(email, password);
+      await boot();
+    }catch(err){
+      if($('cloud-auth-error')) $('cloud-auth-error').textContent = cloudLoginErrorMessage(err);
+    }finally{
+      if(btn) btn.disabled = false;
+    }
+  });
+  $('btn-cloud-logout')?.addEventListener('click', ()=>{
+    window.dispatchEvent(new CustomEvent('dashboard:cloud-logout'));
+    localStorage.removeItem(CLOUD_TOKEN_KEY);
+    cloudSession = null;
+    cloudLastData = null;
+    cloudLastLocalData = null;
+    cloudLastUpdatedAt = null;
+    cloudSaveConflict = false;
+    cloudSavePending = 0;
+    cloudAccess = {role:'viewer',display_name:'',permissions:['view'],source:'pending'};
+    window.__dashboardCloudPending = false;
+    cloudSetUser();
+    cloudShowLogin('已退出登录');
+  });
+  $('btn-cloud-members')?.addEventListener('click', cloudOpenMembers);
+  $('cloud-members-close')?.addEventListener('click', cloudCloseMembers);
+  $('cloud-members-modal')?.addEventListener('click',event=>{if(event.target.id==='cloud-members-modal')cloudCloseMembers();const edit=event.target.closest('[data-cloud-member-edit]');if(!edit)return;$('cloud-member-email').value=edit.dataset.email||'';$('cloud-member-name').value=edit.dataset.name||'';$('cloud-member-role').value=edit.dataset.role||'viewer';$('cloud-member-active').checked=edit.dataset.active==='1';});
+  $('cloud-member-form')?.addEventListener('submit',cloudSaveMember);
+}

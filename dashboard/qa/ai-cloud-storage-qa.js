@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../event-ai-import.js'),'utf8');
+const remote=new Map();
+function setup(user='user-a'){
+ const nodes=new Map(),storage=()=>{const data=new Map(),writes=[];return{data,writes,getItem:key=>data.get(key)||null,setItem:(key,value)=>{writes.push(key);data.set(key,value);},removeItem:key=>data.delete(key)};};
+ const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',innerHTML:'',classList:{toggle(){},add(){},remove(){}},setAttribute(){}});return nodes.get(id);};
+ const requests=[];
+ const c=vm.createContext({window:{DASHBOARD_CLOUD:true,location:{protocol:'https:'},MARKET_AI_PROXY_CONFIG:{enabled:true,baseUrl:'/api/opencode/v1'}},$,document:{querySelectorAll:()=>[]},cloudSession:{user:{id:user}},sessionStorage:storage(),localStorage:storage(),esc:String,AbortSignal,Response,setTimeout,clearTimeout});
+ c.cloudRequest=async(url,options={})=>{const id=c.cloudSession?.user?.id;requests.push({id,url,options});if(options.method==='POST'){const body=JSON.parse(options.body);assert.equal(body.user_id,id);remote.set(id,{config:body.config,updated_at:'2026-09-20T03:00:00Z'});}return remote.has(id)?[remote.get(id)]:[];};
+ vm.runInContext(source.replace('  bind();\n})();','  window.cloudQA={populateConfig,configEdited,saveConfigFromForm,logoutCloudConfig,importLegacyConfig};\n})();'),c);
+ return{c,$,api:c.window.eventAiImportTest,qa:c.window.cloudQA,requests};
+}
+const cfg={baseUrl:'https://opencode.ai/zen/go/v1',apiKey:'test-main-secret',fallbackUrl:'https://backup.test/v1',fallbackKey:'test-backup-secret',eventModel:'go-main',dashboardModel:'dash-main',exposureModel:'exp-main',workbenchModel:'import-main',eventFallbackModel:'backup-event',dashboardFallbackModel:'backup-dash',exposureFallbackModel:'backup-exp',workbenchFallbackModel:'backup-import',dashboardFocus:'focus-a',workbenchDepth:'deep',remember:true};
+const noStorage=x=>{assert.equal(x.c.sessionStorage.writes.length,0);assert.equal(x.c.localStorage.writes.length,0);};
+(async()=>{
+ const first=setup();first.api.writeConfig(cfg);first.qa.populateConfig();noStorage(first);
+ assert.equal(first.$('event-ai-remember-row').hidden,true);assert.equal(first.$('event-ai-save').textContent,'保存到云端');
+ assert(await first.qa.saveConfigFromForm({closeAfter:true}));assert.match(first.$('event-ai-status').textContent,/已保存到云端/);noStorage(first);
+ assert.equal(remote.get('user-a').config.remember,false);
+ const second=setup();await second.api.loadCloudConfig();
+ for(const k of ['apiKey','fallbackKey','baseUrl','fallbackUrl','dashboardModel','eventFallbackModel','exposureModel','workbenchFallbackModel','dashboardFocus','workbenchDepth'])assert.equal(second.api.readConfig('all')[k],cfg[k],k+' syncs across fresh browser contexts');
+ noStorage(second);
+ const other=setup('user-b');other.c.sessionStorage.data.set('event-ai-config-session-v1',JSON.stringify(cfg));
+ await other.api.loadCloudConfig();assert.equal(other.api.readConfig('all').apiKey,'','old browser data is not loaded into a different account');
+ other.qa.importLegacyConfig();assert.equal(other.api.readConfig('all').apiKey,cfg.apiKey);assert.equal(remote.has('user-b'),false,'legacy import is not automatically uploaded');
+ other.qa.populateConfig();assert(await other.qa.saveConfigFromForm());assert.equal(other.c.sessionStorage.getItem('event-ai-config-session-v1'),null);noStorage(other);
+ const fail=setup('user-fail');fail.api.writeConfig(cfg);fail.qa.populateConfig();
+ fail.c.cloudRequest=async()=>{throw {code:'42501',status:403,message:'permission denied for table dashboard_ai_configs'};};
+ assert.equal(await fail.qa.saveConfigFromForm({closeAfter:true}),false);
+ assert.match(fail.$('event-ai-status').textContent,/未保存到云端.*权限/);assert.doesNotMatch(fail.$('event-ai-status').textContent,/尚未安装/);assert.equal(fail.$('event-ai-key').value,cfg.apiKey);noStorage(fail);
+ fail.c.cloudRequest=async()=>[];assert.equal(await fail.qa.saveConfigFromForm(),false);assert.match(fail.$('event-ai-status').textContent,/未返回保存确认/);
+ const race=setup();let finish;race.c.cloudRequest=()=>new Promise(resolve=>finish=resolve);
+ let pending=race.api.loadCloudConfig();race.$('event-ai-key').value='new-form-key';race.qa.configEdited();finish([remote.get('user-a')]);await pending;
+ assert.equal(race.$('event-ai-key').value,'new-form-key','late GET must not overwrite user input');
+ race.qa.logoutCloudConfig();assert.equal(race.$('event-ai-key').value,'');assert.equal(race.api.readConfig('all').apiKey,'');
+ const logout=setup();logout.c.cloudRequest=()=>new Promise(resolve=>finish=resolve);pending=logout.api.loadCloudConfig();logout.qa.logoutCloudConfig();finish([remote.get('user-a')]);await pending;assert.equal(logout.api.readConfig('all').apiKey,'','late GET cannot restore logged-out credentials');
+ const switching=setup();switching.api.writeConfig(cfg);switching.c.cloudRequest=()=>new Promise(resolve=>finish=resolve);pending=switching.api.saveCloudConfig(cfg);switching.c.cloudSession={user:{id:'user-c'}};finish([remote.get('user-a')]);await assert.rejects(pending,/账号已切换/);assert.equal(switching.api.readConfig('all').apiKey,'','late POST cannot leak previous account');
+ const edit=setup();edit.api.writeConfig(cfg);edit.qa.populateConfig();edit.c.cloudRequest=()=>new Promise(resolve=>finish=resolve);pending=edit.qa.saveConfigFromForm({closeAfter:true});edit.$('event-ai-key').value='changed-while-saving';edit.qa.configEdited();finish([remote.get('user-a')]);assert.equal(await pending,false);assert.equal(edit.$('event-ai-key').value,'changed-while-saving');assert.match(edit.$('event-ai-status').textContent,/新修改/);
+ console.log('PASS: cross-device config roundtrip, no browser writes, explicit legacy migration, confirmed save, failure retention, account isolation, late GET/POST and concurrent edits');
+})().catch(error=>{console.error(error);process.exitCode=1;});

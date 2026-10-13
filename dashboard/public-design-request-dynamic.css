@@ -1,0 +1,165 @@
+.public-form-card label span em,
+.public-form-card legend em {
+  color: #e0525e;
+  font-style: normal;
+}
+
+.public-form-card :is(input[type="radio"], input[type="file"]) {
+  width: auto;
+}
+
+.public-form-card input[type="radio"] {
+  height: auto;
+  padding: 0;
+}
+
+.public-grid.two > .full {
+  grid-column: 1 / -1;
+}
+
+.public-project-picker,
+.public-choice-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.public-project-picker > legend,
+.public-choice-group > legend {
+  margin-bottom: 7px;
+  color: #5e6d80;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.public-project-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding: 3px;
+  border: 1px solid #dbe4ed;
+  border-radius:8px;
+  background: #f1f5f9;
+}
+
+.public-project-options label {
+  display: block;
+  cursor: pointer;
+}
+
+.public-project-options input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.public-project-options span {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius:8px;
+  color: #64758a;
+  font-size: 10px;
+}
+
+.public-project-options svg {
+  width: 14px;
+  height: 14px;
+}
+
+.public-project-options input:checked + span {
+  background:var(--c-surface);
+  color: var(--c-primary);
+  box-shadow: 0 1px 5px rgba(47, 76, 109, .13);
+}
+
+.public-project-options input:focus-visible + span {
+  outline: 2px solid #5ba5ed;
+  outline-offset: 1px;
+}
+
+.public-project-fields {
+  display: grid;
+  gap: 13px;
+  padding-top: 2px;
+}
+
+.public-choice-grid {
+  align-items: start;
+}
+
+.public-choice-group > div {
+  display: grid;
+  gap: 7px;
+}
+
+.public-choice-group label {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #dbe3eb;
+  border-radius:8px;
+  background:var(--c-surface);
+  cursor: pointer;
+}
+
+.public-choice-group input {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0;
+  accent-color: #1677e8;
+}
+
+.public-choice-group label:has(input:checked) {
+  border-color: #69a8eb;
+  background: #f1f7fe;
+  color: #176dc7;
+}
+
+.public-deadline-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin-top: -4px;
+  color: #748397;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.public-deadline-note span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.public-deadline-note svg {
+  width: 13px;
+  height: 13px;
+  color: #2984df;
+}
+
+@media (max-width: 560px) {
+  .public-grid.two > .full {
+    grid-column: auto;
+  }
+
+  .public-project-options span {
+    min-height: 40px;
+    padding: 7px 4px;
+  }
+
+  .public-project-options span b {
+    font-size: 9px;
+  }
+
+  .public-project-options svg {
+    width: 13px;
+    height: 13px;
+  }
+}

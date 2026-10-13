@@ -1,0 +1,4 @@
+/* Compatibility entry; canonical sources are in styles/. */
+@import url("./styles/tokens/theme.css");
+@import url("./styles/components/core.css");
+@import url("./styles/views/core-workspaces.css");

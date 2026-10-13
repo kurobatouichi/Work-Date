@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');const path=require('node:path');const {pathToFileURL}=require('node:url');const {chromium}=require('./qa-browser');
+const root=path.resolve(__dirname,'..');
+(async()=>{const browser=await chromium.launch();try{
+ const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{if(!localStorage.getItem('qa-column-drag-init')){localStorage.clear();localStorage.setItem('qa-column-drag-init','1');localStorage.setItem('market-record-presentation-v1',JSON.stringify({lead:'table',customer:'table'}));}sessionStorage.clear();window.DASHBOARD_SKIP_NOTION_BOOTSTRAP=true;});
+ await page.goto(pathToFileURL(path.join(root,'index.html')).href);await page.waitForSelector('#kpis .kpi');
+ await page.waitForFunction(()=>document.querySelectorAll('table thead th[data-col-header]').length>=10);
+ await page.locator('#tabbar [data-view="entry-lead"]').click();await page.locator('#view-entry-lead [data-entry-view-mode="list"]').click();await page.waitForSelector('#lead-list thead th[data-col-header]:visible');
+ const tableIds=await page.locator('table[id] thead th[data-col-header]').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.closest('table')?.id).filter(Boolean))]);
+ assert(tableIds.includes('lead-list'),'线索表未启用直接拖拽表头');assert(tableIds.includes('cust-list'),'客户表未启用直接拖拽表头');assert(tableIds.includes('rev-list'),'营业额表未启用直接拖拽表头');
+ const labels=()=>page.locator('#lead-list thead th[data-col-header]').evaluateAll(nodes=>nodes.map(n=>n.textContent.trim()).filter(Boolean));
+ const before=await labels();const date=page.locator('#lead-list thead th[data-col-header]').filter({hasText:'日期'});const company=page.locator('#lead-list thead th[data-col-header]').filter({hasText:'公司'});assert(await date.count()===1&&await company.count()===1);
+ await date.dragTo(company);await page.waitForTimeout(120);
+ const after=await labels();assert.notDeepEqual(after,before,'拖拽后线索表头顺序未变化');
+ const order=await page.evaluate(()=>state.columnUi['lead-list']?.order);assert(Array.isArray(order),'列顺序未写入 columnUi');
+ await page.locator('#lf-q').fill('测试');await page.waitForTimeout(60);const afterFilter=await labels();assert.deepEqual(afterFilter,after,'筛选重渲染覆盖了列顺序');
+ await page.reload();await page.locator('#tabbar [data-view="entry-lead"]').click();await page.locator('#view-entry-lead [data-entry-view-mode="list"]').click();await page.waitForSelector('#lead-list thead th[data-col-header]:visible');const afterReload=await labels();assert.deepEqual(afterReload,after,'刷新后列顺序未保留');
+ await page.locator('#tabbar [data-view="entry-cust"]').click();await page.waitForSelector('#view-entry-cust.active');assert(await page.locator('#cust-list thead th[data-col-header]').count()>5);
+ await page.locator('#tabbar [data-view="entry-rev"]').click();await page.waitForSelector('#view-entry-rev.active');assert(await page.locator('#rev-list thead th[data-col-header]').count()>4);
+ console.log(JSON.stringify({pass:true,tableIds,leadBefore:before.slice(0,8),leadAfter:after.slice(0,8),errors},null,2));
+}finally{await browser.close();}})().catch(e=>{console.error(e.stack||e);process.exitCode=1;});

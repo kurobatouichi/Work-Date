@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f7fa">
+<title>市场部经营看板</title>
+<link rel="stylesheet" href="./styles/index.css">
+
+
+
+
+
+
+
+<script>(function(){try{var t=localStorage.getItem('dashboard-theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#101722':'#f5f7fa';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+
+
+
+
+
+
+<script>
+  // 本地用 `node dev-opencode-proxy.mjs` 以 HTTP 方式打开时，AI 请求也走同源代理。
+  // file:// 页面的自定义渠道可通过已启动的本机代理连接。
+  window.MARKET_AI_PROXY_CONFIG = {enabled:true,force:true,baseUrl:'/api/opencode/v1'};
+</script>
+
+
+  <link rel="stylesheet" href="dashboard-optimization.css">
+  <script src="dashboard-optimization.js" defer></script>
+  <script src="dashboard-optimization-p1.js" defer></script>
+  <link rel="stylesheet" href="./styles/views/studio-workspace.css">
+  <link rel="stylesheet" href="./styles/views/operating-overview.css">
+  <link rel="stylesheet" href="./styles/views/lead-list-workspace.css">
+
+<link rel="stylesheet" href="./styles/views/module-workspaces.css">
+<link rel="stylesheet" href="./styles/views/data-list-workspace.css">
+<script src="./config.js"></script>
+<style>
+  body .hdr-actions details.cloud-account{grid-column:1/-1;min-width:0;margin:0;border:1px solid rgba(222,229,238,.9);border-radius:12px;background:rgba(248,250,252,.64);overflow:hidden;}
+  body .hdr-actions details.cloud-account>summary{min-height:42px;padding:6px 10px;display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;color:#647286;transition:background .18s ease,color .18s ease;}
+  body .hdr-actions details.cloud-account>summary::-webkit-details-marker{display:none;}
+  body .hdr-actions details.cloud-account>summary:hover{background:rgba(255,255,255,.9);color:#0071e3;}
+  body .hdr-actions .cloud-user{min-width:0;flex:1;display:flex;align-items:center;gap:8px;color:inherit;font-weight:650;}
+  body .hdr-actions .cloud-user::before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#2ac17e;box-shadow:0 0 0 3px rgba(42,193,126,.12);}
+  body .hdr-actions .cloud-account-copy{min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;}
+  body .hdr-actions .cloud-account-label{font-size:9px;font-weight:680;color:#526075;line-height:1.15;}
+  body .hdr-actions .cloud-account-label em{margin-left:4px;padding:2px 5px;border-radius:999px;background:#eaf3fd;color:#176fca;font-style:normal;font-size:10px;}
+  body .hdr-actions .cloud-user strong{display:block;max-width:166px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8b96a5;font-size:8px;font-weight:560;line-height:1.2;}
+  body .hdr-actions .cloud-realtime-status{display:block;color:#8b96a5;font-size:8px;font-weight:560;line-height:1.2;}
+  body .hdr-actions .cloud-realtime-status[data-status="online"]{color:#238a61;}
+  body .hdr-actions .cloud-realtime-status[data-status="connecting"],body .hdr-actions .cloud-realtime-status[data-status="reconnecting"]{color:#a56b08;}
+  body .hdr-actions .cloud-realtime-status[data-status="error"],body .hdr-actions .cloud-realtime-status[data-status="offline"]{color:#bd4b55;}
+  body .hdr-actions .cloud-user[data-cloud-status="online"]::before{background:#2ac17e;box-shadow:0 0 0 3px rgba(42,193,126,.12);}
+  body .hdr-actions .cloud-user[data-cloud-status="connecting"]::before,body .hdr-actions .cloud-user[data-cloud-status="reconnecting"]::before{background:#e0a52b;box-shadow:0 0 0 3px rgba(224,165,43,.14);}
+  body .hdr-actions .cloud-user[data-cloud-status="error"]::before,body .hdr-actions .cloud-user[data-cloud-status="offline"]::before{background:#d65b66;box-shadow:0 0 0 3px rgba(214,91,102,.14);}
+  body .hdr-actions .cloud-account-chevron{width:7px;height:7px;flex:0 0 7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .18s ease;}
+  body .hdr-actions details.cloud-account[open] .cloud-account-chevron{transform:rotate(225deg) translate(-1px,-1px);}
+  body .hdr-actions .cloud-account-actions{display:grid;grid-template-columns:1fr;gap:6px;padding:0 8px 8px;border-top:1px solid rgba(226,232,239,.75);}
+  body .hdr-actions .cloud-account-actions .toolbtn{min-height:34px;margin-top:8px;padding:7px 6px;border-radius:9px;font-size:8px;white-space:nowrap;}
+  @media(min-width:1181px){body .hdr-actions details.cloud-account{background:rgba(248,250,252,.48);}body .hdr-actions .cloud-user strong{max-width:170px;}}
+  @media(min-width:681px) and (max-width:1180px){body .hdr-actions .cloud-user strong{max-width:185px;}}
+  .auth-mask{position:fixed;inset:0;background:rgba(247,247,251,.92);backdrop-filter:blur(12px);z-index:80;display:none;align-items:center;justify-content:center;padding:24px;overscroll-behavior:contain;}
+  .auth-mask.show{display:flex;}
+  .auth-card{width:min(420px,100%);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 46px rgba(30,34,60,.15);padding:24px;overscroll-behavior:contain;}
+  .auth-card h2{margin:0 0 8px;font-size:20px;}
+  .auth-card p{margin:0 0 18px;color:var(--muted);font-size:13px;}
+  .auth-card .fld{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+  .auth-card label{font-size:12px;color:var(--muted);font-weight:700;}
+  .auth-card input{width:100%;}
+  .auth-error{min-height:18px;color:var(--bad);font-size:12px;margin-top:8px;}
+  .cloud-members-mask{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(32,46,63,.34);backdrop-filter:blur(10px);overscroll-behavior:contain}
+  .cloud-members-mask.show{display:flex}.cloud-members-card{width:min(760px,100%);max-height:min(760px,92vh);border:1px solid var(--c-line);border-radius:14px;background:var(--c-surface);box-shadow:0 28px 90px rgba(25,43,64,.22);overflow:auto}.cloud-members-card>header{position:static!important;display:flex!important;width:auto!important;height:auto!important;min-height:0!important;align-items:flex-start!important;justify-content:space-between!important;padding:18px 20px!important;border-bottom:1px solid var(--c-line)!important;background:var(--c-surface)!important;box-shadow:none!important}.cloud-members-card>header span,.cloud-members-card>header p{color:var(--c-muted);font-size:12px}.cloud-members-card>header h2{margin:4px 0;font-size:20px}.cloud-members-card>header p{margin:0}.cloud-members-close{width:34px;height:34px;border:1px solid var(--c-line);border-radius:50%;background:var(--c-surface);color:var(--c-muted);font-size:22px;cursor:pointer}.cloud-members-list{display:grid;gap:7px;padding:14px 20px;background:var(--c-surface2)}.cloud-member-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(100px,.5fr) 88px 68px;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--c-line);border-radius:10px;background:var(--c-surface);font-size:12px}.cloud-member-row b,.cloud-member-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cloud-member-row small{margin-top:2px;color:var(--c-muted)}.cloud-member-row button{min-height:30px;border:1px solid var(--c-line);border-radius:7px;background:var(--c-surface);cursor:pointer}.cloud-members-card form{display:grid;grid-template-columns:1.4fr .8fr .7fr auto;align-items:end;gap:10px;padding:16px 20px}.cloud-members-card form label{display:grid;gap:5px;color:var(--c-muted);font-size:12px}.cloud-members-card form :is(input,select){min-height:38px;border:1px solid var(--c-line);border-radius:8px;background:var(--c-surface);font:500 12px var(--font)}.cloud-members-card form .cloud-member-active{display:flex;min-height:38px;align-items:center;gap:7px;white-space:nowrap}.cloud-members-card form .cloud-member-active input{min-height:0;width:16px;height:16px}.cloud-members-card form .btn{grid-column:1/-1;justify-content:center}.cloud-members-card>footer{padding:0 20px 18px;color:var(--c-muted);font-size:12px}.cloud-readonly [data-requires-dashboard-edit]{display:none!important}@media(max-width:680px){.cloud-members-mask{padding:0}.cloud-members-card{width:100vw;height:100dvh;max-height:none;border-radius:0}.cloud-members-card form{grid-template-columns:1fr}.cloud-member-row{grid-template-columns:1fr 80px}.cloud-member-row>span:nth-child(2){display:none}}
+</style>
+</head>
+<body class="ui-shell">
+<a class="skip-link" href="#main-content">跳到主要内容</a>
+<!--
+THESIS: 用一条清晰的经营故事取代同屏竞争的信息卡片，拒绝“所有数据都是首屏重点”。
+OWN-WORLD: Apple 式中性浅色表面、SF/PingFang 字体栈、精细分隔线和单一蓝色强调；控件紧凑，内容区留白宽松。
+STORY: 负责人先看结果，再理解趋势和 AI 判断，最后进入漏斗、目标、行动与明细处理。
+FIRST VIEWPORT: 80px 图标侧栏与 60px 顶部栏围合出宽松内容区；大标题下是筛选、4 个核心结果和一张趋势/AI 联合面板。
+FORM: Operate 模式的全宽纵向叙事，低频信息渐进披露；seed key 为 user-pinned-apple-v2，对应用户已确认的 V2 方向。
+-->
+<header>
+  <h1 id="brand-home" role="link" tabindex="0" aria-label="返回看板首页"><span class="ui-brand-name">市场工作台</span></h1>
+  <nav class="tabbar" id="tabbar" aria-label="业务导航">
+    <div class="ui-nav-group" data-nav-group="analysis">
+      <button type="button" class="ui-nav-heading" data-ui-collapse="analysis" aria-expanded="true" aria-controls="ui-nav-pages-analysis"><span>经营分析</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+      <div class="ui-nav-pages" id="ui-nav-pages-analysis">
+        <button data-view="dash" data-nav-icon="◉" class="active" aria-current="page">市场看板</button>
+        <button data-view="entry-exp" data-nav-icon="✧">品牌曝光</button>
+        <button data-view="region" data-nav-icon="◎">区域看板</button>
+      </div>
+    </div>
+    <div class="ui-nav-group" data-nav-group="execution">
+      <button type="button" class="ui-nav-heading" data-ui-collapse="execution" aria-expanded="true" aria-controls="ui-nav-pages-execution"><span>市场执行</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+      <div class="ui-nav-pages" id="ui-nav-pages-execution">
+        <button data-view="eventlib" data-nav-icon="▦">市场活动</button>
+        <button data-view="projects" data-nav-icon="▤">项目管理</button>
+        <button data-view="design-requests" data-nav-icon="▣">设计需求</button>
+        <button data-view="entry-act" data-nav-icon="◇">市场渠道</button>
+        <button data-view="promotion" data-nav-icon="↗">渠道宣发</button>
+      </div>
+    </div>
+    <div class="ui-nav-group" data-nav-group="conversion">
+      <button type="button" class="ui-nav-heading" data-ui-collapse="conversion" aria-expanded="true" aria-controls="ui-nav-pages-conversion"><span>客户转化</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+      <div class="ui-nav-pages" id="ui-nav-pages-conversion">
+        <button data-view="entry-lead" data-nav-icon="◎">市场线索</button>
+        <button data-view="entry-cust" data-nav-icon="◌">市场客户</button>
+        <button data-view="entry-rev" data-nav-icon="◒">营业额</button>
+      </div>
+    </div>
+    <div class="ui-nav-group" data-nav-group="management">
+      <button type="button" class="ui-nav-heading" data-ui-collapse="management" aria-expanded="true" aria-controls="ui-nav-pages-management"><span>基础管理</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+      <div class="ui-nav-pages" id="ui-nav-pages-management">
+        <button data-view="channels" data-nav-icon="⌘">渠道管理</button>
+      </div>
+    </div>
+    <button class="nav-ai-workbench" id="ai-workbench-open" type="button" title="打开AI控制台" aria-label="AI控制台" aria-controls="ai-import-modal" aria-expanded="false"><span class="apple-nav-icon"><i data-lucide="square-terminal" aria-hidden="true"></i></span><span>AI控制台</span><span class="event-ai-dot" id="event-ai-dot" aria-hidden="true"></span></button>
+  </nav>
+  <div class="grow"></div>
+  <div class="hdr-actions">
+    <button class="toolbtn" id="btn-import">导入JSON</button>
+    <button class="toolbtn" id="btn-export">导出JSON</button>
+    <button class="toolbtn" id="btn-snapshot">只读快照</button>
+    <button class="toolbtn" id="btn-backups">备份回滚</button>
+    <span class="hdr-sep"></span>
+    <details class="cloud-account" id="cloud-account">
+    <summary aria-label="打开云端账号菜单">
+      <span class="cloud-user" id="cloud-user" style="display:none">
+        <span class="cloud-account-copy">
+          <span class="cloud-account-label">云端账号 <em id="cloud-user-role"></em></span>
+          <strong id="cloud-user-email"></strong>
+        </span>
+      </span>
+      <span class="cloud-account-chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="cloud-account-actions">
+      <button class="toolbtn" id="btn-cloud-members" type="button" style="display:none">成员权限</button>
+      <button class="toolbtn" id="btn-cloud-logout" type="button" style="display:none">退出登录</button>
+    </div>
+  </details>
+  <div class="cloud-members-mask" id="cloud-members-modal" aria-hidden="true">
+    <section class="cloud-members-card" role="dialog" aria-modal="true" aria-labelledby="cloud-members-title">
+      <header><div><span>云端协作</span><h2 id="cloud-members-title">成员与权限</h2><p>添加已注册的云端账号，并控制可执行的操作。</p></div><button type="button" class="cloud-members-close" id="cloud-members-close" aria-label="关闭">×</button></header>
+      <div class="cloud-members-list" id="cloud-members-list"></div>
+      <form id="cloud-member-form">
+        <label>成员邮箱<input id="cloud-member-email" name="member_email" type="email" autocomplete="off" spellcheck="false" required placeholder="例如 name@company.com…"></label>
+        <label>显示名称<input id="cloud-member-name" name="member_name" autocomplete="off" placeholder="可选…"></label>
+        <label>角色<select id="cloud-member-role" name="member_role" autocomplete="off"><option value="viewer">只读</option><option value="reviewer">审核</option><option value="editor">编辑</option><option value="admin">管理员</option></select></label>
+        <label class="cloud-member-active"><input id="cloud-member-active" name="member_active" type="checkbox" autocomplete="off" checked>启用账号</label>
+        <button class="btn" type="submit" id="cloud-member-save">保存成员权限</button>
+      </form>
+      <footer>成员须先在 Supabase Authentication 中完成账号注册。</footer>
+    </section>
+  </div>
+    <input type="file" id="file-input" accept="application/json" style="display:none">
+  </div>
+</header>
+
+<div class="auth-mask" id="cloud-auth">
+  <form class="auth-card" id="cloud-login-form">
+    <h2>登录市场部经营看板</h2>
+    <p>登录后读取 <span translate="no">Supabase</span> 云端统一数据，团队成员看到同一份看板。</p>
+    <div class="fld"><label for="cloud-email">邮箱</label><input type="email" id="cloud-email" name="email" autocomplete="username" spellcheck="false" required></div>
+    <div class="fld"><label for="cloud-password">密码</label><input type="password" id="cloud-password" name="password" autocomplete="current-password" required></div>
+    <button class="btn" type="submit" id="cloud-login-btn">登录</button>
+    <div class="auth-error" id="cloud-auth-error" role="alert" aria-live="polite"></div>
+  </form>
+</div>
+<main id="main-content" tabindex="-1">
+  <div class="apple-topbar" aria-label="全局指令栏">
+    <div class="apple-product-title">
+      <div class="apple-product-title-line">
+        <b>市场部经营看板</b>
+        <small class="apple-version-badge" translate="no">V26101206</small>
+      </div>
+      <span>经营工作台</span>
+    </div>
+    <label class="apple-search" for="apple-global-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg>
+      <input id="apple-global-search" type="text" placeholder="搜索当前页面的活动、线索或客户" autocomplete="off">
+      <kbd>⌘K</kbd>
+    </label>
+    <span class="grow"></span>
+    <button class="apple-command range" id="apple-range-focus" type="button"><span>时间范围</span><b id="apple-range-label">累计</b></button>
+    <button class="apple-command icon notify" id="apple-notify" type="button" aria-label="通知">○</button>
+    <button class="apple-command icon" id="theme-toggle" type="button" aria-label="切换深色模式" title="切换深色/浅色模式"><span class="apple-nav-icon"><i data-lucide="moon" aria-hidden="true"></i></span></button>
+    <button class="apple-command ui-help" id="ui-shortcuts-open" type="button" aria-label="打开快捷键与全局工具" title="快捷键与全局工具">?</button>
+    <button class="apple-avatar" id="profile-avatar" type="button" title="上传或更换头像" aria-label="上传或更换头像"><span class="apple-avatar-fallback">WT</span><img id="profile-avatar-image" alt="吴涛的头像" width="36" height="36" hidden><span class="apple-avatar-edit" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 5 16 3.5h3L20.5 5H22v14H2V5h4l1.5-1.5h3L12 5z"></path><circle cx="12" cy="12" r="4"></circle></svg></span></button>
+    <input id="profile-avatar-input" name="profile_avatar" type="file" accept="image/jpeg,image/png,image/webp" autocomplete="off" hidden>
+  </div>
+  <nav class="ui-breadcrumbs" id="ui-breadcrumbs" aria-label="当前位置"></nav>
+  <!-- ============ 看板 ============ -->
+  <section class="view active" id="view-dash">
+    <div class="apple-view-heading">
+      <div><span class="apple-eyebrow">市场经营</span><h2>经营总览</h2><p>聚合渠道、线索、客户与收入，查看市场对业务的实际贡献。</p></div>
+      <span class="apple-status" id="dashboard-freshness" data-freshness="checking" data-short="核对中">正在核对数据</span>
+    </div>
+    <div class="filters dashboard-filters">
+      <div class="dashboard-filter-primary">
+        <div class="fld"><label>时间范围</label><select id="f-range-mode"></select></div>
+        <div class="fld"><label>一级渠道</label><select id="f-tier1"></select></div>
+        <span class="dashboard-filter-context">经营指标统一跟随；总曝光仅跟随时间范围</span>
+        <button class="dashboard-filter-more-toggle" id="dashboard-filter-more-toggle" type="button" aria-expanded="false" aria-controls="dashboard-filter-more-panel"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>更多筛选</span></button>
+          <div class="dashboard-filter-more-grid" id="dashboard-filter-more-panel" hidden>
+            <div class="fld range-month"><label>开始月份</label><input type="month" id="f-range-start"></div>
+            <div class="fld range-month"><label>结束月份</label><input type="month" id="f-range-end"></div>
+            <div class="fld"><label>二级渠道</label><select id="f-tier2"></select></div>
+            <div class="fld"><label>三级渠道</label><select id="f-tier3"></select></div>
+            <div class="fld"><label>收入分类</label><select id="f-revenue-view">
+              <option value="all">全部收入</option>
+              <option value="new">新客户收入</option>
+              <option value="existing">老客户收入</option>
+            </select></div>
+            <div class="fld"><label>归因口径</label><select id="f-attribution">
+              <option value="primary">主来源</option>
+              <option value="split">均分</option>
+              <option value="full">全额</option>
+            </select></div>
+            <div class="fld"><label>收入观察窗</label><select id="f-attribution-window">
+              <option value="period">按所选收入月份</option>
+              <option value="30">签约后30天</option>
+              <option value="60">签约后60天</option>
+              <option value="90">签约后90天</option>
+            </select></div>
+            <div class="fld"><label>金额单位</label><div class="seg" id="seg-money"><button data-money="wan" class="active">万元</button><button data-money="full">全额</button></div></div>
+            <button class="toolbtn" id="btn-clearfilter">清除全部筛选</button>
+          </div>
+      </div>
+    </div>
+
+    <div class="kpis dashboard-kpi-tiers" id="kpis"></div>
+    <section id="operating-results" class="card operating-results" aria-label="转化结果与采集情况"></section>
+    <div class="dashboard-kpi-disclosure">
+      <button class="dashboard-text-button" id="dashboard-kpi-toggle" type="button" aria-expanded="false" aria-controls="kpis"><span>查看漏斗与资源指标</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+    </div>
+
+    <section class="card operations-workbench" aria-labelledby="operations-workbench-title">
+      <div class="operations-workbench-head">
+        <div><span class="section-kicker">经营管理</span><h3 id="operations-workbench-title">目标、待办与复盘</h3><p>状态可直接点击处理，需要时再展开目标与优先行动。</p></div>
+        <div class="operations-workbench-actions">
+          <button class="toolbtn small" id="target-manage-open" type="button"><i data-lucide="target" aria-hidden="true"></i>目标</button>
+          <button class="toolbtn small" id="action-center-open" type="button"><i data-lucide="list-todo" aria-hidden="true"></i>全部行动</button>
+          <button class="toolbtn small" id="performance-review-open" type="button"><i data-lucide="clipboard-check" aria-hidden="true"></i>月度复盘</button>
+          <button class="toolbtn small" id="data-health-open" type="button"><i data-lucide="shield-check" aria-hidden="true"></i>数据健康</button>
+          <button class="toolbtn small" id="methodology-open" type="button"><i data-lucide="book-open" aria-hidden="true"></i>数据口径</button>
+        </div>
+      </div>
+      <div class="operations-status-strip" aria-label="经营管理状态">
+        <button type="button" data-operations-open="target-manage-open" aria-label="打开经营目标"><span>目标状态</span><b class="target-progress-badge empty" id="target-progress-badge">未设目标</b></button>
+        <button type="button" data-operations-open="action-center-open" aria-label="打开待处理行动"><span>待处理行动</span><b class="action-center-summary" id="action-center-summary" aria-live="polite"></b></button>
+        <button type="button" data-operations-open="data-health-open" aria-label="打开数据健康中心"><span>数据风险</span><b class="data-health-badge" id="data-health-badge">检查数据</b></button>
+        <button type="button" data-operations-open="performance-review-open" aria-label="打开月度复盘"><span>上月复盘</span><b class="performance-review-badge empty" id="performance-review-badge">待复盘</b></button>
+      </div>
+      <div class="operations-workbench-body">
+        <div class="target-progress-card" id="target-progress-card" role="group" tabindex="0" data-target-editable="true" aria-label="当前经营目标，按 Enter 或空格键修改">
+          <div class="target-progress-head">
+            <div><h3>目标进度</h3><p id="target-progress-scope">本月 · 全部渠道</p></div>
+            <input class="target-progress-month" id="target-progress-month" type="month" aria-label="目标月份">
+            <button class="toolbtn target-progress-edit" id="target-progress-edit" type="button" aria-label="修改当前经营目标" title="修改目标"><i data-lucide="pencil" aria-hidden="true"></i></button>
+          </div>
+          <div class="target-progress-grid" id="target-progress-grid"></div>
+        </div>
+        <div class="action-center-card" id="action-center-card">
+          <div class="action-center-head"><div><h3>优先行动</h3><p>按紧急程度显示前五项</p></div></div>
+          <div class="action-center-preview" id="action-center-preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="apple-intelligence-grid">
+      <div class="card apple-intelligence-main">
+        <div class="apple-panel-block">
+          <div class="apple-panel-head"><h3>渠道线索趋势</h3><span id="apple-chart-scope"></span></div>
+          <div class="apple-chart" id="apple-trend-chart" aria-label="当前筛选范围的月度线索趋势"></div>
+        </div>
+        <div class="apple-panel-block">
+          <div class="apple-panel-head"><h3>业务漏斗</h3><span>分来源观察</span><button class="toolbtn small" id="funnel-drilldown-open" type="button">查看贡献链路</button></div>
+          <div class="apple-funnel" id="apple-funnel"></div>
+        </div>
+      </div>
+      <aside class="card apple-ai-card">
+        <div class="apple-ai-title"><span class="apple-ai-orb">✦</span><h3 class="apple-ai-heading-label">AI 经营洞察</h3><span class="apple-ai-status" id="apple-ai-status">本地洞察</span><button class="apple-ai-config-icon" id="apple-ai-config" type="button" title="配置首页经营分析" aria-label="配置首页经营分析"><i data-lucide="settings-2" aria-hidden="true"></i><span>配置</span></button></div>
+        <div class="apple-ai-scope" id="apple-ai-scope">累计 · 全部渠道</div>
+        <div class="apple-ai-list" id="apple-ai-list"></div>
+        <div id="operating-ai-evidence" class="operating-evidence" aria-label="洞察数据依据"></div>
+        <div class="apple-ai-notice" id="apple-ai-notice" aria-live="polite"></div>
+        <div class="apple-ai-foot"><span>结论仅作为经营判断辅助</span><div class="apple-ai-actions"><button class="toolbtn small" id="apple-ai-prompt" type="button">提示词</button><button class="toolbtn small" id="apple-ai-run" type="button">AI 分析</button><button class="btn small" id="apple-ai-report-open" type="button">生成详细报告</button></div></div>
+      </aside>
+    </div>
+
+    <section class="operating-contributions" aria-label="贡献分析">
+      <header><div><h3>贡献分析</h3><p id="operating-scope"></p></div><button type="button" class="toolbtn" data-view="region">区域贡献</button></header>
+      <div class="operating-rank-grid"><article class="card"><h3>渠道贡献</h3><div id="operating-channel-rank"></div></article><article class="card"><h3>活动贡献</h3><p class="operating-note">渠道执行活动口径；市场展会可在活动库继续复盘。</p><div id="operating-activity-rank"></div></article></div>
+    </section>
+    <section id="operating-risk-layout" class="operating-risk-layout" aria-label="行动、风险和洞察"><article id="operating-risk" class="card"></article></section>
+
+    <nav class="dashboard-analysis-links" aria-label="深入分析">
+      <b>深入分析</b>
+      <button type="button" data-dashboard-analysis="funnel">漏斗质量<i data-lucide="chevron-right" aria-hidden="true"></i></button>
+      <button type="button" data-dashboard-analysis="operations">目标与行动<i data-lucide="chevron-right" aria-hidden="true"></i></button>
+      <button type="button" data-dashboard-analysis="detail">贡献明细<i data-lucide="chevron-right" aria-hidden="true"></i></button>
+      <button type="button" data-dashboard-analysis="design">设计交付<i data-lucide="chevron-right" aria-hidden="true"></i></button>
+    </nav>
+
+    <section class="card dashboard-detail-workspace" id="dashboard-detail-workspace" aria-labelledby="dashboard-detail-title">
+      <div class="dashboard-detail-head">
+        <div><span class="section-kicker">经营明细</span><h3 id="dashboard-detail-title">贡献与收入</h3></div>
+        <div class="dashboard-detail-tabs" role="tablist" aria-label="经营明细视图">
+          <button class="active" type="button" role="tab" aria-selected="true" data-dashboard-detail="value">渠道价值</button>
+          <button type="button" role="tab" aria-selected="false" data-dashboard-detail="pivot">营业额透视</button>
+        </div>
+      </div>
+      <div class="dashboard-detail-panel active" data-dashboard-detail-panel="value" role="tabpanel">
+        <div class="hd">渠道价值<span class="hint dim">时间独立筛选，渠道可跟随顶部</span><span class="grow"></span><span class="pill" id="value-scope">全部渠道</span><label class="hd-freeze">冻结<select id="vf-freeze"><option value="0">0列</option><option value="1">1列</option><option value="2">2列</option><option value="3">3列</option></select></label><span class="scroll-actions"><button class="scroll-btn" data-scroll-table="value-table" data-scroll-dir="-1" aria-label="向左">&#8249;</button><button class="scroll-btn" data-scroll-table="value-table" data-scroll-dir="1" aria-label="向右">&#8250;</button></span></div>
+        <div class="value-table-tools">
+          <div class="fld"><label>线索量</label><select id="vv-leads"></select></div>
+          <div class="fld mini"><label>显示行数</label><select id="vv-rows"></select></div>
+          <details class="value-advanced-filters">
+            <summary>高级筛选</summary>
+            <div class="listtools">
+              <div class="fld"><label>独立时间范围</label><select id="vv-range-mode"></select></div>
+              <div class="fld range-month"><label>开始月份</label><input type="month" id="vv-range-start"></div>
+              <div class="fld range-month"><label>结束月份</label><input type="month" id="vv-range-end"></div>
+              <div class="fld"><label>一级渠道</label><select id="vv-tier1"></select></div>
+              <div class="fld"><label>二级渠道</label><select id="vv-tier2"></select></div>
+              <div class="fld"><label>三级渠道</label><select id="vv-tier3"></select></div>
+              <button class="toolbtn" id="vv-clear">重置独立筛选</button>
+            </div>
+          </details>
+        </div>
+        <div class="scroll data-scroll"><table id="value-table"></table></div>
+      </div>
+      <div class="dashboard-detail-panel" data-dashboard-detail-panel="pivot" role="tabpanel" hidden>
+        <div class="hd">客户营业额月度透视<span class="hint dim">跟随顶部筛选</span><span class="seg seg-sm" id="pivot-view-mode"><button data-pv="table" class="active">表格</button><button data-pv="trend">走势</button></span><span class="grow"></span>
+          <span class="pill" id="pivot-count"></span><label class="hd-freeze" id="pivot-freeze-wrap">冻结<select id="pf-freeze"><option value="0">0列</option><option value="1">1列</option><option value="2">2列</option></select></label><label class="hd-freeze" id="pivot-rows-wrap">显示<select id="pv-rows"></select></label><span class="scroll-actions" id="pivot-scroll-actions"><button class="scroll-btn" data-scroll-table="pivot-table" data-scroll-dir="-1" aria-label="向左">&#8249;</button><button class="scroll-btn" data-scroll-table="pivot-table" data-scroll-dir="1" aria-label="向右">&#8250;</button></span></div>
+        <div class="scroll data-scroll" id="pivot-table-wrap"><table id="pivot-table"></table></div>
+        <div class="trend-wrap" id="pivot-trend" style="display:none;border-top:0;padding-top:var(--s-2)"></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ 区域分布 ============ -->
+  <section class="view" id="view-region">
+    <div class="geo-head"><div><h2>区域看板</h2><p>活动按举办地统计；线索和客户按公司所在地统计，需求国家不作为所在地。</p></div><span class="pill" id="geo-scope-label">累计 · 城市</span></div>
+    <div class="geo-filters">
+      <div class="fld"><label>时间范围</label><select id="geo-range-mode"></select></div>
+      <div class="fld range-month"><label>开始月份</label><input type="month" id="geo-range-start"></div>
+      <div class="fld range-month"><label>结束月份</label><input type="month" id="geo-range-end"></div>
+      <div class="fld geo-view-field"><label>数据视图</label><div class="geo-view-seg" id="geo-view-seg"><button type="button" class="active" data-geo-view="all">综合分布</button><button type="button" data-geo-view="events">活动举办地</button><button type="button" data-geo-view="leads">线索所在地</button><button type="button" data-geo-view="customers">客户所在地</button></div></div>
+      <div class="fld"><label>区域层级</label><select id="geo-level"><option value="district">区/县</option><option value="city" selected>城市</option><option value="province">省份/州</option><option value="country">国家/地区</option></select></div>
+      <div class="fld"><label>渠道来源</label><select id="geo-source"><option value="all">全部</option></select></div>
+      <div class="fld"><label for="geo-event-mode">活动口径</label><select id="geo-event-mode"><option value="all">全部活动</option><option value="collected">仅收录</option><option value="hosted">我方办展</option><option value="attending">我方参展</option></select></div>
+      <button class="toolbtn" id="geo-clear">清除筛选</button>
+    </div>
+    <div class="geo-kpis" id="geo-kpis"></div>
+    <div class="geo-main-grid">
+      <div class="card geo-globe-card" id="geo-map-card"><div class="geo-map-mode" id="geo-map-mode"><button type="button" class="active" data-geo-map-mode="globe">地球总览</button><button type="button" data-geo-map-mode="map">地图细看</button></div><label class="geo-quick-place" for="geo-quick-place"><span>定位</span><select id="geo-quick-place"><option value="global">全球</option><optgroup label="洲"><option value="asia">亚洲</option><option value="northAmerica">北美洲</option><option value="europe">欧洲</option><option value="oceania">大洋洲</option></optgroup><optgroup label="国家"><option value="china">中国</option><option value="usa">美国</option><option value="uk">英国</option><option value="australia">澳大利亚</option></optgroup><optgroup label="城市"><option value="shenzhen">深圳</option><option value="losAngeles">洛杉矶</option><option value="newYork">纽约</option><option value="london">伦敦</option></optgroup></select></label><div class="geo-map-breadcrumb" id="geo-map-breadcrumb"><button type="button" data-geo-map-home>全球</button><span>›</span><b>数据总览</b></div><canvas id="geo-globe" aria-label="全球区域分布地球"></canvas><div class="geo-detail-map" id="geo-detail-map" aria-label="根据记录中的大厦、园区或场馆自动定位的地图"></div><div class="geo-map-offline" id="geo-map-offline"><b>详细地图暂时无法加载</b>请检查网络后重试；地球总览与区域数据仍可正常使用。<button class="toolbtn small" type="button" data-geo-view-list>查看记录明细</button></div><div class="geo-globe-hint">拖动旋转 · 滚轮缩放 · 放大后进入地图</div><div class="geo-globe-tools"><button type="button" id="geo-zoom-in" title="放大" aria-label="放大"><i data-lucide="plus" aria-hidden="true"></i></button><button type="button" id="geo-zoom-out" title="缩小" aria-label="缩小"><i data-lucide="minus" aria-hidden="true"></i></button><button type="button" id="geo-reset-view" title="复位" aria-label="复位地图"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button><button type="button" id="geo-fullscreen" title="全屏查看" aria-label="全屏查看"><i data-lucide="expand" aria-hidden="true"></i></button></div><div class="geo-legend"><span><i class="geo-dot event"></i>活动</span><span><i class="geo-dot lead"></i>线索</span><span><i class="geo-dot customer"></i>客户</span></div><div class="geo-location-status" id="geo-location-status" role="status" aria-live="polite"></div><div class="geo-location-issues" id="geo-location-issues" role="region" aria-label="大厦定位失败清单"></div><div class="geo-globe-tooltip" id="geo-globe-tooltip" role="status"></div></div>
+      <div class="geo-side"><div class="card geo-panel"><div class="hd">区域排行<span class="grow"></span><label class="geo-rank-limit" for="geo-rank-limit"><span>显示</span><select id="geo-rank-limit"><option value="5">Top 5</option><option value="10">Top 10</option><option value="all">全部</option></select></label></div><div class="geo-rank" id="geo-rank"></div></div><div class="card geo-panel"><div class="hd"><span id="geo-detail-title">区域详情摘要</span></div><div class="geo-detail" id="geo-detail"></div></div></div>
+    </div>
+    <div class="geo-record-layout"><div class="geo-record-column"><section class="module-panel geo-record-panel"><div class="module-panel-head"><div><h3 id="geo-record-title">区域记录明细</h3><p id="geo-record-scope"></p></div><button class="toolbtn small" id="geo-record-all" type="button">全部地区</button></div><div class="scroll"><table id="geo-record-list"></table></div><div class="module-foot" id="geo-record-count"></div></section><div class="card geo-table-card"><div class="hd">区域统计<span class="grow"></span><span class="geo-table-meta" id="geo-unlocated"></span></div><div class="geo-table-toolbar"><div class="geo-table-control geo-table-search-control"><span class="geo-table-tool-icon"><i data-lucide="search" aria-hidden="true"></i></span><div class="fld geo-table-search"><label for="geo-table-query">区域搜索</label><input type="search" id="geo-table-query" placeholder="搜索城市、省份或国家"></div></div><div class="geo-table-control geo-table-limit-control"><span class="geo-table-tool-icon neutral"><i data-lucide="list-filter" aria-hidden="true"></i></span><div class="fld geo-table-limit"><label for="geo-table-limit">显示数量</label><select id="geo-table-limit"><option value="5">前 5</option><option value="10">前 10</option><option value="all">全部</option></select></div></div><span class="geo-table-count" id="geo-table-count" aria-live="polite"></span></div><div class="scroll data-scroll"><table class="geo-table" id="geo-table"></table></div></div></div><aside class="module-panel geo-related-panel"><div class="module-panel-head"><div><h3>相关市场活动</h3><p id="geo-related-scope">同一时间、渠道及地区范围</p></div></div><div id="geo-related-events"></div></aside></div>
+  </section>
+
+  <!-- ============ 活动库 ============ -->
+  <section class="view" id="view-eventlib">
+    <div class="eventlib-head">
+      <div><h2>市场活动库</h2><p>收集、评估和沉淀活动档案；确定参与后再关联市场渠道统计投入产出。</p></div>
+      <div class="eventlib-head-actions"><button class="btn ghost" id="event-smart-import">智能导入</button><button class="btn" id="event-add">新增活动</button></div>
+    </div>
+    <nav class="eventlib-sections" id="eventlib-sections" aria-label="活动库功能"><button class="active" data-event-section="overview">活动总览</button><button data-event-section="list">活动列表</button><button data-event-section="calendar">活动日历</button><button data-event-section="tasks">待办事项<span class="count" id="event-task-nav-count">0</span></button></nav>
+    <div class="eventlib-panel active" data-event-section-panel="overview">
+      <div class="eventlib-kpis" id="eventlib-kpis"></div>
+      <div class="event-overview-grid"><div class="card"><div class="hd">近期活动<span class="grow"></span><button class="toolbtn small" data-event-section-jump="calendar">查看日历</button></div><div class="event-overview-list" id="event-overview-upcoming"></div></div><div class="card"><div class="hd">待处理事项<span class="grow"></span><button class="toolbtn small" data-event-section-jump="tasks">查看待办</button></div><div class="event-overview-list" id="event-overview-tasks"></div></div></div>
+      <div class="card"><div class="hd">活动推进流程<span class="grow"></span><span class="hint dim">从收集到复盘的当前分布</span></div><div class="event-workflow" id="event-workflow"></div></div>
+    </div>
+    <div class="eventlib-panel" data-event-section-panel="list"><div class="card">
+      <div class="hd">活动列表<span class="grow"></span><button class="event-star-btn event-star-filter" id="event-star-filter" type="button" aria-label="仅显示星标活动" aria-pressed="false" title="仅显示星标活动">☆</button><label class="event-list-limit" for="event-list-limit"><span>显示</span><select id="event-list-limit"><option value="5">5 条</option><option value="10">10 条</option><option value="20">20 条</option><option value="50">50 条</option><option value="all">全部</option></select></label><span class="pill" id="event-count">0条</span></div>
+      <div class="eventlib-toolbar">
+        <div class="fld"><label>搜索</label><input id="ef-q" placeholder="活动名称、主办方、城市"></div>
+        <div class="fld"><label>年份</label><select id="evl-range-mode" aria-label="活动年份"></select></div>
+        <div class="fld"><label>活动类型</label><select id="ef-type"><option value="all">全部类型</option></select></div>
+        <div class="fld"><label>内部状态</label><select id="ef-status"><option value="all">全部状态</option></select></div>
+        <div class="fld"><label>推荐等级</label><select id="ef-grade"><option value="all">全部等级</option><option>S</option><option>A</option><option>B</option><option>C</option></select></div>
+        <button class="toolbtn" id="eventf-clear">清除筛选</button>
+      </div>
+      <div class="scroll data-scroll"><table class="eventlib-table" id="event-list"></table></div>
+    </div></div>
+    <div class="eventlib-panel" data-event-section-panel="calendar"><div class="card event-calendar-card"><div class="event-calendar-head"><div class="event-calendar-heading"><span>活动排期</span><h3 id="event-calendar-title"></h3></div><span class="grow"></span><div class="event-calendar-nav" aria-label="日历月份导航"><button class="event-calendar-iconbtn" id="event-calendar-prev" type="button" aria-label="上个月" title="上个月"><i data-lucide="chevron-left"></i></button><button class="event-calendar-today" id="event-calendar-today" type="button">今天</button><button class="event-calendar-iconbtn" id="event-calendar-next" type="button" aria-label="下个月" title="下个月"><i data-lucide="chevron-right"></i></button></div><button class="btn small event-calendar-add" id="event-calendar-add" type="button"><i data-lucide="plus"></i><span>新增活动</span></button></div><div class="event-calendar-subbar"><div class="event-calendar-legend"><span class="start">活动开始</span><span class="end">活动结束</span><span class="deadline">报名截止</span><span class="task">任务截止</span></div><div class="event-calendar-summary" id="event-calendar-summary"></div></div><div class="scroll event-calendar-scroll"><div class="event-calendar-grid" id="event-calendar-grid" role="grid" aria-label="活动月日历"></div></div></div></div>
+    <div class="eventlib-panel" data-event-section-panel="tasks"><div class="event-task-kpis" id="event-task-kpis"></div><div class="card"><div class="hd">活动待办<span class="grow"></span><span class="pill" id="event-task-count">0条</span></div><div class="event-task-toolbar"><div class="fld"><label>搜索</label><input id="event-task-q" placeholder="任务或活动名称"></div><div class="fld"><label>状态</label><select id="event-task-status"><option value="open">未完成</option><option value="all">全部</option><option value="done">已完成</option><option value="overdue">已逾期</option></select></div><div class="fld"><label>负责人</label><select id="event-task-owner"><option value="all">全部负责人</option></select></div><div class="fld"><label>活动</label><select id="event-task-event"><option value="all">全部活动</option></select></div><button class="toolbtn" id="event-task-clear">清除筛选</button></div><div class="scroll data-scroll"><table class="event-task-table" id="event-task-list"></table></div></div></div>
+  </section>
+
+  <!-- ============ 项目管理 ============ -->
+  <section class="view" id="view-promotion"><div id="promotion-root"></div></section>
+
+  <section class="view" id="view-projects">
+    <div id="project-management-root"></div>
+  </section>
+
+  <!-- ============ 设计需求 ============ -->
+  <section class="view" id="view-design-requests">
+    <div id="design-requests-root"></div>
+  </section>
+
+  <!-- ============ 市场活动 ============ -->
+  <section class="view" id="view-entry-act">
+    <div class="card">
+      <div class="hd">新增 / 编辑 市场活动<span class="grow"></span><button class="toolbtn small" id="ad-monitor-open" type="button"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i>投放监控</button><span class="hint dim" id="act-editing"></span></div>
+      <div class="formgrid">
+        <div class="fld"><label>四级渠道编码 *</label><input type="text" id="a-code" placeholder="按日期、三级、四级自动生成"><span class="hint">规则: 年月+三级渠道+四级渠道；未命名时用 01/02 递增</span></div>
+        <div class="fld"><label>一级渠道 *</label><select id="a-tier1"></select><div class="channel-tagrow"><span id="a-tier1-tag"></span></div><span class="hint">一级渠道在「渠道」页面维护</span></div>
+        <div class="fld"><label>二级渠道 *</label><select id="a-tier2"></select><div class="channel-tagrow"><span id="a-tier2-tag"></span></div><span class="hint">二级渠道在「渠道」页面维护</span></div>
+        <div class="fld"><label>三级渠道 *</label><div class="ctlrow"><select id="a-tier3"></select><button class="btn ghost small" type="button" id="a-add-tier3">+ 三级</button></div><input type="text" id="a-tier3-name" placeholder="选中后可修改三级渠道名称"><div class="channel-tagrow"><span id="a-tier3-tag"></span></div></div>
+        <div class="fld"><label>四级渠道 *</label><div class="ctlrow"><select id="a-tier4"></select><button class="btn ghost small" type="button" id="a-add-tier4">+ 四级</button></div><input type="text" id="a-tier4-name" placeholder="选中后可修改四级渠道名称"><div class="channel-tagrow"><span id="a-tier4-tag"></span></div></div>
+        <input type="hidden" id="a-name">
+        <div class="fld"><label>发生时间</label><input type="date" id="a-date"></div>
+        <div class="fld"><label>年份</label><input type="number" id="a-year" placeholder="2026"></div>
+        <div class="fld"><label>目标线索</label><input type="number" id="a-target" step="any"></div>
+        <div class="fld"><label>统计口径</label><select id="a-lead-mode"><option value="auto">自动防重（推荐）</option><option value="manual">仅手填汇总</option><option value="pool">仅逐条明细</option><option value="sum">手填 + 明细</option></select><span class="hint">同时作用于线索、有效客户和商机</span></div>
+        <div class="fld"><label>手填线索量</label><input type="number" id="a-leads" step="any"><span class="hint" id="a-leads-hint">总线索=手填+线索池明细</span></div>
+        <div class="fld"><label>有效客户数</label><input type="number" id="a-valid" step="any"><span class="hint" id="a-valid-hint">有效率=有效客户 / 总线索</span></div>
+        <div class="fld"><label>商机客户数</label><input type="number" id="a-opp" step="any"><span class="hint" id="a-opp-hint">支持从线索状态自动派生</span></div>
+        <div class="fld"><label>签约客户数</label><input type="number" id="a-signed" step="any" readonly><span class="hint" id="a-signed-hint">来源客户页关联当前渠道,不支持手填</span></div>
+        <div class="fld"><label>合作客户</label><input type="number" id="a-partners" step="any"></div>
+        <div class="fld"><label>展会/付出成本</label><input type="number" id="a-cexh" step="any"></div>
+        <div class="fld"><label>差旅成本</label><input type="number" id="a-ctrv" step="any"></div>
+        <div class="fld"><label>人力成本</label><input type="number" id="a-clab" step="any"></div>
+        <div class="fld full"><label>活动复盘备注</label><textarea id="a-note" placeholder="复盘结论、有效线索质量、签约反馈、下次优化动作"></textarea></div>
+        <div class="fld full"><span class="hint">总投入 / 各转化率 / CPL / 归因收入 / ROI 自动计算,无需录入。广告投放实际消耗来自关联项目的日报 spend，按日报日期计入；项目预算不计入实际成本。归因收入 = 按当前归因口径归属到该三级渠道的客户营业额。</span></div>
+      </div>
+      <div class="formactions split">
+        <div class="formaction-main">
+          <button class="btn" id="a-save">保存</button>
+          <button class="btn ghost" id="a-clear">清空表单</button>
+        </div>
+        <div class="form-import-panel">
+          <span class="tool-kicker">导入工具</span>
+          <button class="toolbtn" id="act-template">模板</button>
+          <button class="toolbtn" id="act-import"><i data-lucide="sparkles" aria-hidden="true"></i>AI智能导入</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="hd">市场活动列表<span class="grow"></span><span class="pill" id="act-count"></span><span class="scroll-actions"><button class="scroll-btn" data-scroll-table="act-list" data-scroll-dir="-1" aria-label="向左">&#8249;</button><button class="scroll-btn" data-scroll-table="act-list" data-scroll-dir="1" aria-label="向右">&#8250;</button></span></div>
+      <div class="listtools">
+        <div class="fld"><label>搜索</label><input type="text" id="af-q" placeholder="三级渠道/编码/渠道"></div>
+        <div class="fld"><label>时间范围</label><select id="af-range-mode"></select></div>
+        <div class="fld range-month"><label>开始月份</label><input type="month" id="af-range-start"></div>
+        <div class="fld range-month"><label>结束月份</label><input type="month" id="af-range-end"></div>
+        <div class="fld"><label>一级渠道</label><select id="af-tier1"></select></div>
+        <div class="fld"><label>二级渠道</label><select id="af-tier2"></select></div>
+        <div class="fld"><label>三级渠道</label><select id="af-tier3"></select></div>
+        <div class="fld"><label>四级渠道</label><select id="af-tier4"></select></div>
+        <div class="fld"><label>排序字段</label><select id="af-sort"></select></div>
+        <div class="fld mini"><label>方向</label><div class="seg sort-dir" id="af-sort-dir"><button type="button" data-dir="desc" title="降序">&#8595;</button><button type="button" data-dir="asc" title="升序">&#8593;</button></div></div>
+        <div class="fld mini"><label>冻结前N列</label><select id="af-freeze"><option value="0">0列</option><option value="1">1列</option><option value="2">2列</option><option value="3">3列</option></select></div>
+        <div class="fld mini"><label>显示行数</label><select id="af-rows"></select></div>
+        <div class="grow"></div>
+        <button class="toolbtn" id="af-clear">清除</button>
+      </div>
+      <input type="file" id="act-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none">
+      <div class="scroll data-scroll"><table id="act-list"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ 推广投放监控 ============ -->
+  <section class="view ad-monitor-view" id="view-ad-monitor">
+    <div class="ad-monitor-heading">
+      <div>
+        <button class="ad-monitor-back" id="ad-monitor-back" type="button"><i data-lucide="arrow-left" aria-hidden="true"></i><span>市场渠道</span></button>
+        <span class="apple-eyebrow">过程数据监控</span>
+        <h2>推广投放监控</h2>
+        <p>把广告平台的曝光、点击、留资和消耗，与现有线索、客户及营业额结果连接起来。</p>
+      </div>
+      <span class="ad-monitor-sync" id="ad-monitor-freshness"><i data-lucide="circle-check" aria-hidden="true"></i>等待日报</span>
+    </div>
+
+    <div class="ad-monitor-toolbar" aria-label="广告投放筛选">
+      <div class="fld"><label for="ad-monitor-campaign">投放项目</label><select id="ad-monitor-campaign"></select></div>
+      <div class="fld"><label for="ad-monitor-start">开始日期</label><input type="date" id="ad-monitor-start"></div>
+      <div class="fld"><label for="ad-monitor-end">结束日期</label><input type="date" id="ad-monitor-end"></div>
+      <div class="fld"><label for="ad-monitor-status">项目状态</label><select id="ad-monitor-status"><option value="all">全部状态</option><option value="running">投放中</option><option value="paused">已暂停</option><option value="completed">已结束</option></select></div>
+      <span class="grow"></span>
+      <button class="toolbtn" id="ad-daily-open" type="button"><i data-lucide="file-up" aria-hidden="true"></i>录入日报</button>
+      <button class="btn" id="ad-campaign-open" type="button"><i data-lucide="folders" aria-hidden="true"></i>项目管理</button>
+    </div>
+
+    <div class="ad-monitor-empty card" id="ad-monitor-empty" hidden>
+      <i data-lucide="badge-plus" aria-hidden="true"></i><h3 id="ad-monitor-empty-title">先建立一个投放项目</h3><p id="ad-monitor-empty-desc">关联现有市场渠道后，日报数据和后端转化会自动汇总到同一条链路。</p><div class="ad-monitor-empty-actions"><button class="btn" id="ad-empty-create" type="button">新建项目</button><button class="toolbtn" id="ad-empty-all" type="button" hidden>查看全部状态</button></div>
+    </div>
+
+    <div class="ad-monitor-content" id="ad-monitor-content">
+      <div class="ad-monitor-kpis" id="ad-monitor-kpis"></div>
+      <div class="ad-monitor-analysis-grid">
+        <section class="card ad-monitor-funnel-card" aria-labelledby="ad-monitor-funnel-title">
+          <div class="hd"><span id="ad-monitor-funnel-title">投放目标与实际</span><span class="grow"></span><div class="ad-monitor-funnel-head-tools"><label class="ad-monitor-scope-control" for="ad-monitor-target-scope"><span>查看目标</span><select id="ad-monitor-target-scope" aria-label="查看总项目或分期目标"><option value="project">总项目</option></select></label><span class="pill" id="ad-monitor-funnel-scope"></span></div></div>
+          <div class="ad-monitor-funnel" id="ad-monitor-funnel" aria-live="polite"></div>
+        </section>
+        <section class="card ad-monitor-trend-card" aria-labelledby="ad-monitor-trend-title">
+          <div class="hd"><span id="ad-monitor-trend-title">每日投放趋势</span><span class="grow"></span><span class="ad-monitor-legend"><i class="spend"></i>消耗（元）<i class="valid"></i>有效线索（条）</span></div>
+          <div class="ad-monitor-trend" id="ad-monitor-trend"></div>
+        </section>
+      </div>
+      <section class="card ad-monitor-phase-card" aria-labelledby="ad-monitor-phases-title">
+        <div class="hd"><span id="ad-monitor-phases-title">分期执行对比</span><span class="grow"></span><span class="pill" id="ad-monitor-phase-count">0 期</span></div>
+        <div class="ad-monitor-phase-list" id="ad-monitor-phases"></div>
+      </section>
+      <div class="ad-monitor-detail-grid">
+        <section class="card ad-monitor-table-card" aria-labelledby="ad-monitor-groups-title">
+          <div class="hd"><span id="ad-monitor-groups-title">广告组表现</span><span class="grow"></span><span class="pill" id="ad-monitor-group-count">0组</span></div>
+          <div class="scroll data-scroll"><table id="ad-monitor-groups"></table></div>
+        </section>
+        <section class="card ad-monitor-alert-card" aria-labelledby="ad-monitor-alerts-title">
+          <div class="hd"><span id="ad-monitor-alerts-title">需要处理</span><span class="grow"></span><span class="pill" id="ad-monitor-alert-count">0项</span></div>
+          <div class="ad-monitor-alert-list" id="ad-monitor-alerts"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <div class="modal-mask ad-campaign-modal" id="ad-campaign-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ad-campaign-modal-title">
+      <div class="hd"><span id="ad-campaign-modal-title">投放项目管理</span><span class="grow"></span><button class="toolbtn small" id="ad-campaign-close" type="button">关闭</button></div>
+      <div class="modal-body ad-campaign-manager">
+        <aside class="ad-campaign-library" aria-label="投放项目列表">
+          <div class="ad-campaign-library-head"><div><b>全部项目</b><span id="ad-campaign-count">0 个</span></div><button class="btn small" id="ad-campaign-new" type="button"><i data-lucide="plus" aria-hidden="true"></i>新建</button></div>
+          <div class="ad-campaign-summary" id="ad-campaign-summary"></div>
+          <div class="ad-campaign-list" id="ad-campaign-list"></div>
+        </aside>
+        <section class="ad-campaign-editor" aria-labelledby="ad-campaign-editor-title">
+          <div class="ad-campaign-editor-head"><div><span>投放项目</span><h3 id="ad-campaign-editor-title">新建投放项目</h3><p>总预算和总目标由项目统一控制，各阶段独立设置方案与验收目标。</p></div><span class="ad-campaign-edit-state" id="ad-campaign-edit-state">新项目</span></div>
+          <div class="ad-campaign-editor-tabs" role="tablist" aria-label="投放项目编辑模块">
+            <button class="active" type="button" role="tab" aria-selected="true" data-ad-campaign-pane="overview">项目总盘</button>
+            <button type="button" role="tab" aria-selected="false" data-ad-campaign-pane="phases">分期计划 <span id="ad-campaign-phase-tab-count">1</span></button>
+          </div>
+          <div class="ad-form-grid ad-campaign-pane" data-ad-campaign-pane-content="overview">
+          <div class="fld"><label>项目名称 *</label><input id="ad-campaign-name" placeholder="如 2026夏季获客计划"></div>
+          <div class="fld"><label>广告平台</label><input id="ad-campaign-platform" list="ad-campaign-platform-options" value="微信朋友圈广告" placeholder="选择或输入广告平台"><datalist id="ad-campaign-platform-options"><option value="微信朋友圈广告"></option><option value="微信公众号广告"></option><option value="微信视频号广告"></option><option value="抖音信息流"></option><option value="小红书信息流"></option><option value="百度搜索广告"></option><option value="Google Ads"></option><option value="Meta Ads"></option><option value="LinkedIn Ads"></option></datalist></div>
+          <div class="fld full ad-campaign-channel-field">
+            <label>关联市场渠道 *</label>
+            <div class="ad-channel-cascade">
+              <div class="ad-channel-level"><span>一级渠道</span><div class="ad-channel-control"><select id="ad-campaign-tier1"></select><button class="toolbtn ad-channel-add" id="ad-campaign-add-tier1" type="button" title="新建一级渠道" aria-label="新建一级渠道"><i data-lucide="plus" aria-hidden="true"></i></button></div></div>
+              <div class="ad-channel-level"><span>二级渠道</span><div class="ad-channel-control"><select id="ad-campaign-tier2"></select><button class="toolbtn ad-channel-add" id="ad-campaign-add-tier2" type="button" title="新建二级渠道" aria-label="新建二级渠道"><i data-lucide="plus" aria-hidden="true"></i></button></div></div>
+              <div class="ad-channel-level"><span>三级渠道</span><div class="ad-channel-control"><select id="ad-campaign-tier3"></select><button class="toolbtn ad-channel-add" id="ad-campaign-add-tier3" type="button" title="新建三级渠道" aria-label="新建三级渠道"><i data-lucide="plus" aria-hidden="true"></i></button></div></div>
+              <div class="ad-channel-level"><span>细分渠道（可选）</span><select id="ad-campaign-activity"></select></div>
+            </div>
+            <span class="hint">按一级、二级、三级逐步选择；有效线索、商机、签约和营业额从最终关联渠道读取。</span>
+          </div>
+          <div class="fld"><label>开始日期 *</label><input type="date" id="ad-campaign-start"></div>
+          <div class="fld"><label>结束日期 *</label><input type="date" id="ad-campaign-end"></div>
+          <div class="fld"><label>项目预算（元） *</label><input type="number" min="0" step="any" id="ad-campaign-budget"></div>
+          <div class="fld"><label>目标有效线索</label><input type="number" min="0" step="1" id="ad-campaign-target-valid"></div>
+          <div class="fld"><label>目标 CPQL（自动）</label><input type="number" min="0" step="any" id="ad-campaign-target-cpql" readonly placeholder="自动计算"><span class="hint">项目预算 ÷ 目标有效线索</span></div>
+          <details class="ad-target-editor full" id="ad-campaign-funnel-targets">
+            <summary><span><b>漏斗阶段目标</b><small>用于对比实际、达成率和缺口</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+            <div class="ad-target-grid">
+              <div class="fld"><label>目标曝光</label><input type="number" min="0" step="1" id="ad-campaign-target-impressions" placeholder="可选"></div>
+              <div class="fld"><label>目标点击</label><input type="number" min="0" step="1" id="ad-campaign-target-clicks" placeholder="可选"></div>
+              <div class="fld"><label>目标广告留资</label><input type="number" min="0" step="1" id="ad-campaign-target-platform-leads" placeholder="可选"></div>
+              <div class="fld"><label>目标商机</label><input type="number" min="0" step="1" id="ad-campaign-target-opportunities" placeholder="可选"></div>
+              <div class="fld"><label>目标签约客户</label><input type="number" min="0" step="1" id="ad-campaign-target-signed" placeholder="可选"></div>
+              <div class="fld"><label>目标归因收入（元）</label><input type="number" min="0" step="any" id="ad-campaign-target-revenue" placeholder="可选"></div>
+            </div>
+            <p>留空表示未设置，看板不会将空目标当作 0 进行误判。</p>
+          </details>
+          <div class="fld"><label>负责人</label><input id="ad-campaign-owner" value="Tata" placeholder="项目负责人"></div>
+          <div class="fld"><label>状态</label><select id="ad-campaign-status"><option value="running">投放中</option><option value="paused">已暂停</option><option value="completed">已结束</option></select></div>
+          <div class="fld full"><label>备注</label><textarea id="ad-campaign-note" placeholder="投放目标、定向策略或复盘说明"></textarea></div>
+          </div>
+          <div class="ad-campaign-pane ad-phase-planner" data-ad-campaign-pane-content="phases" hidden>
+            <div class="ad-phase-planner-head">
+              <div><b>分期计划</b><p>阶段日期不重叠，日报和 CRM 线索会按日期自动归入对应阶段。</p></div>
+              <button class="toolbtn" id="ad-phase-add" type="button"><i data-lucide="plus" aria-hidden="true"></i>新增阶段</button>
+            </div>
+            <div class="ad-phase-allocation" id="ad-phase-allocation" aria-live="polite"></div>
+            <div class="ad-phase-list" id="ad-phase-list"></div>
+          </div>
+          <div class="formactions split"><div class="formaction-main"><button class="btn" id="ad-campaign-save" type="button">保存项目</button><button class="btn ghost" id="ad-campaign-next" type="button"><i data-lucide="plus" aria-hidden="true"></i>继续新建</button></div><button class="toolbtn danger" id="ad-campaign-delete" type="button">删除项目</button></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask ad-daily-modal" id="ad-daily-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ad-daily-modal-title">
+      <div class="hd"><span id="ad-daily-modal-title">录入投放日报</span><span class="grow"></span><button class="toolbtn small" id="ad-daily-close" type="button">关闭</button></div>
+      <div class="modal-body">
+        <div class="ad-daily-context" id="ad-daily-context"></div>
+        <div class="ad-form-grid ad-daily-form">
+          <div class="fld"><label>日期 *</label><input type="date" id="ad-daily-date"></div>
+          <div class="fld" id="ad-daily-phase-field" hidden><label>投放阶段 *</label><select id="ad-daily-phase"></select><span class="hint" id="ad-daily-phase-hint">根据日期自动匹配阶段</span></div>
+          <div class="fld"><label>广告组 / 创意 *</label><input id="ad-daily-group" list="ad-daily-groups" placeholder="如 目标人群A版"><datalist id="ad-daily-groups"></datalist></div>
+          <div class="fld"><label>曝光</label><input type="number" min="0" step="1" id="ad-daily-impressions"></div>
+          <div class="fld"><label>点击</label><input type="number" min="0" step="1" id="ad-daily-clicks"></div>
+          <div class="fld"><label>落地页访问</label><input type="number" min="0" step="1" id="ad-daily-visits"></div>
+          <div class="fld"><label>广告留资</label><input type="number" min="0" step="1" id="ad-daily-leads"></div>
+          <div class="fld"><label>消耗（元）</label><input type="number" min="0" step="any" id="ad-daily-spend"></div>
+        </div>
+        <div class="formactions split"><div class="formaction-main"><button class="btn" id="ad-daily-save" type="button">保存日报</button><button class="btn ghost" id="ad-daily-clear" type="button">清空</button></div><div class="form-import-panel"><span class="tool-kicker">批量工具</span><button class="toolbtn" id="ad-daily-template" type="button">CSV模板</button><button class="toolbtn" id="ad-daily-import" type="button">导入CSV</button><input type="file" id="ad-daily-file" accept=".csv,text/csv" hidden></div></div>
+        <div class="ad-daily-list-head"><b>当前项目最近日报</b><span id="ad-daily-list-count"></span></div>
+        <div class="scroll data-scroll"><table id="ad-daily-list"></table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 线索 ============ -->
+  <section class="view" id="view-entry-lead">
+    <div class="card">
+      <div class="hd">新增 / 编辑 线索<span class="grow"></span><span class="hint dim" id="lead-editing"></span></div>
+      <div class="formgrid">
+        <div class="fld"><label>线索日期 *</label><input type="date" id="l-date"></div>
+        <div class="fld"><label>一级渠道 *</label><select id="l-tier1"></select></div>
+        <div class="fld"><label>二级渠道 *</label><select id="l-tier2"></select></div>
+        <div class="fld"><label>三级渠道 / 市场活动 *</label><div class="ctlrow"><select id="l-act"></select><button class="btn ghost small" type="button" id="l-act-add-tier3">+ 三级</button></div></div>
+        <div class="fld" id="l-ad-campaign-field" hidden><label>所属投放项目</label><select id="l-ad-campaign"></select><span class="hint" id="l-ad-campaign-hint">用于区分同一渠道下的多个并行项目。</span></div>
+        <div class="fld" id="l-ad-phase-field" hidden><label>所属投放阶段</label><select id="l-ad-phase"></select><span class="hint" id="l-ad-phase-hint">根据线索日期自动匹配项目阶段。</span></div>
+        <div class="fld" id="l-ad-group-field" hidden><label>广告组 / 创意</label><input type="text" id="l-ad-group" list="l-ad-group-options" placeholder="用于关联推广投放过程数据"><datalist id="l-ad-group-options"></datalist><span class="hint">选择投放项目后，仅显示该项目的广告组。</span></div>
+        <div class="fld"><label>公司名称</label><input type="text" id="l-company" placeholder="未确认可先填线索来源"></div>
+        <div class="fld"><label>公司所在国家/地区</label><input type="text" id="l-location-country" value="中国" placeholder="如 中国"></div>
+        <div class="fld"><label>公司所在省份/州</label><input type="text" id="l-location-province" placeholder="如 广东"></div>
+        <div class="fld"><label>公司所在城市</label><input type="text" id="l-location-city" placeholder="如 深圳"></div>
+        <div class="fld"><label>公司所在区/县</label><input type="text" id="l-location-district" placeholder="如 福田区"></div>
+        <div class="fld"><label>公司详细地址</label><input type="text" id="l-location-address" placeholder="如 福华一路1号" autocomplete="street-address"><span class="hint">填写后可在区域看板中标注实际位置。</span></div>
+        <div class="fld"><label>关联客户</label>
+          <input type="hidden" id="l-customer">
+          <div class="cust-combo" id="l-customer-combo">
+            <input type="text" id="l-customer-search" placeholder="输入简称或客户名匹配,默认不关联">
+            <div class="cust-menu" id="l-customer-menu"></div>
+          </div>
+          <span class="hint" id="l-customer-hint">默认不关联客户;匹配不到会保持不关联</span>
+        </div>
+        <div class="fld"><label>联系人</label><input type="text" id="l-contact"></div>
+        <div class="fld"><label>电话</label><input type="text" id="l-phone"></div>
+        <div class="fld"><label>微信</label><input type="text" id="l-wechat"></div>
+        <div class="fld"><label>邮箱</label><input type="text" id="l-email"></div>
+        <div class="fld"><label>官网</label><input type="url" id="l-website" placeholder="https://www.example.com"></div>
+        <div class="fld"><label>客户类型</label><div class="ctlrow"><select id="l-type"></select><button class="btn ghost small" type="button" id="l-type-add">+ 类型</button></div></div>
+        <div class="fld full"><label>需求国家</label>
+          <div class="country-picker" id="l-country-picker">
+            <div class="tag-picks" id="l-country-selected"><span class="tag-empty">先选择需求大洲,再选择国家/地区</span></div>
+            <div class="country-grid">
+              <div>
+                <div class="country-box-title">需求大洲</div>
+                <div class="chk" id="l-continent-list"></div>
+              </div>
+              <div>
+                <div class="country-box-title">国家 / 地区</div>
+                <div class="chk country-list" id="l-country-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="fld"><label>客户画像 / 主营品类</label><textarea id="l-customer-profile" placeholder="客户做什么，例如：数码配件品牌商、扫地机器人卖家"></textarea><span class="hint">描述客户业务，不填写我司物流产品。</span></div>
+        <div class="fld"><label>适配产品需求</label>
+          <div class="tagselect" id="l-demand-picker">
+            <div class="tag-picks" id="l-demand-selected"><span class="tag-empty">请选择适配的公司产品</span></div>
+            <div class="tagselect-actions">
+              <select id="l-demand-select"></select>
+            </div>
+            <input type="hidden" id="l-demand">
+          </div>
+          <span class="hint">仅选择我司可提供的物流服务；无法判断时留空。</span>
+        </div>
+        <div class="fld"><label>商机选择</label><select id="l-opportunity"><option value="no" selected>否</option><option value="yes">是</option></select></div>
+        <div class="fld"><label>线索等级</label><select id="l-level"><option value="A">A</option><option value="B" selected>B</option><option value="C">C</option><option value="D">D</option></select></div>
+        <div class="fld"><label>线索状态</label><select id="l-status"><option value="new">新线索</option><option value="contacted">已联系</option><option value="valid">有效线索</option><option value="opportunity">商机</option><option value="converted">已转客户</option><option value="invalid">无效</option><option value="paused">暂缓</option></select></div>
+        <div class="fld"><label>跟进人</label>
+          <div class="tagselect">
+            <div class="tagselect-actions single">
+              <select id="l-owner-select"></select>
+              <button class="btn ghost small" type="button" id="l-owner-add">+ 跟进人</button>
+            </div>
+            <input type="hidden" id="l-owner">
+          </div>
+        </div>
+        <div class="fld full"><label>备注</label><textarea id="l-note" placeholder="线索背景、需求、跟进情况"></textarea></div>
+        <div class="fld full"><span class="hint">保存后会自动计入对应市场活动的线索池数量；市场活动统计口径 = 活动手填线索 + 线索池明细线索。</span></div>
+      </div>
+      <div class="formactions split">
+        <div class="formaction-main">
+          <button class="btn" id="l-save">保存线索</button>
+          <button class="btn ghost" id="l-clear">清空表单</button>
+        </div>
+        <div class="form-import-panel">
+          <span class="tool-kicker">导入工具</span>
+          <button class="toolbtn" id="lead-template">模板</button>
+          <button class="toolbtn" id="lead-import" title="上传后可逐行修改并重新校验"><i data-lucide="sparkles" aria-hidden="true"></i>导入并修改</button>
+        </div>
+      </div>
+      <input type="file" id="lead-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none">
+    </div>
+    <div class="card entry-table-workspace">
+      <div class="hd">线索列表<span class="grow"></span><span class="pill" id="lead-count"></span><span class="scroll-actions"><button class="scroll-btn" data-scroll-table="lead-list" data-scroll-dir="-1" aria-label="向左">&#8249;</button><button class="scroll-btn" data-scroll-table="lead-list" data-scroll-dir="1" aria-label="向右">&#8250;</button></span></div>
+      <div class="listtools">
+        <div class="fld"><label>搜索</label><input type="text" id="lf-q" placeholder="ID/公司/联系人/官网/画像/需求/备注"></div>
+        <div class="fld"><label>时间范围</label><select id="lf-range-mode"></select></div>
+        <div class="fld range-month"><label>开始月份</label><input type="month" id="lf-range-start"></div>
+        <div class="fld range-month"><label>结束月份</label><input type="month" id="lf-range-end"></div>
+        <div class="fld"><label>一级渠道</label><select id="lf-tier1"></select></div>
+        <div class="fld"><label>二级渠道</label><select id="lf-tier2"></select></div>
+        <div class="fld"><label>三级渠道</label><select id="lf-act"></select></div>
+        <div class="fld"><label>状态</label><select id="lf-status"></select></div>
+        <div class="fld"><label>等级</label><select id="lf-level"></select></div>
+        <div class="fld"><label>星标</label><select id="lf-starred"><option value="all">全部线索</option><option value="starred">仅看星标</option><option value="unstarred">未星标</option></select></div>
+        <div class="fld"><label>跟进人</label><select id="lf-owner"></select></div>
+        <div class="fld"><label>排序</label><select id="lf-sort"><option value="date_desc">最新优先</option><option value="date_asc">最早优先</option><option value="star_desc">星标优先</option><option value="level_asc">等级优先</option></select></div>
+        <div class="fld mini"><label>冻结前N列</label><select id="lf-freeze"><option value="0">0列</option><option value="1">1列</option><option value="2">2列</option><option value="3">3列</option></select></div>
+        <div class="fld mini"><label>显示行数</label><select id="lf-rows"></select></div>
+        <div class="grow"></div>
+        <button class="toolbtn" id="lf-clear">清除</button>
+      </div>
+      <div class="scroll data-scroll"><table id="lead-list"></table></div>
+    </div>
+    <div class="card lead-summary-card">
+      <div class="lead-summary-toolbar" aria-label="渠道汇总筛选">
+        <div class="lead-summary-filter-grid">
+          <div class="fld"><label for="ls-range-mode">时间范围</label><select id="ls-range-mode"></select></div>
+          <div class="fld range-month"><label for="ls-range-start">开始月份</label><input type="month" id="ls-range-start"></div>
+          <div class="fld range-month"><label for="ls-range-end">结束月份</label><input type="month" id="ls-range-end"></div>
+          <div class="fld"><label for="ls-owner">跟进人</label><select id="ls-owner"></select></div>
+        </div>
+        <button class="toolbtn lead-summary-export" type="button" data-export-table="lead-summary-table"><i data-lucide="download" aria-hidden="true"></i>导出汇总</button>
+      </div>
+      <section class="lead-summary-surface" aria-labelledby="lead-summary-title">
+        <div class="lead-summary-head">
+          <div><span class="apple-section-kicker">渠道结构</span><h3 id="lead-summary-title">一级渠道线索概览</h3></div>
+          <span class="lead-summary-count" id="lead-summary-count" aria-live="polite">0 条线索</span>
+        </div>
+        <div class="lead-summary-table-scroll">
+          <table class="lead-summary-table" id="lead-summary-table"></table>
+        </div>
+      </section>
+      <section class="lead-summary-status" aria-labelledby="lead-summary-status-title">
+        <div class="lead-summary-status-head">
+          <div class="lead-summary-status-title"><h3 id="lead-summary-status-title">状态分布</h3><span title="按当前时间范围和跟进人统计线索状态"><i data-lucide="circle-help" aria-hidden="true"></i></span></div>
+          <span class="lead-summary-status-note">按当前汇总范围</span>
+        </div>
+        <div class="lead-summary-status-grid" id="lead-summary-status-grid"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ 客户 ============ -->
+  <section class="view" id="view-entry-cust">
+    <div class="card">
+      <div class="hd">新增 / 编辑 客户<span class="grow"></span><span class="hint dim" id="cust-editing"></span></div>
+      <div class="formgrid">
+        <div class="fld"><label>客户名称 *</label><input type="text" id="c-name"></div>
+        <div class="fld"><label>客户简称</label><input type="text" id="c-short"></div>
+        <div class="fld"><label>联系人</label><input type="text" id="c-contact" autocomplete="name" placeholder="客户主要对接人"></div>
+        <div class="fld"><label>联系方式</label><input type="text" id="c-contact-info" autocomplete="tel" placeholder="电话、微信或邮箱"></div>
+        <div class="fld"><label>公司所在国家/地区</label><input type="text" id="c-location-country" value="中国" placeholder="如 中国"></div>
+        <div class="fld customer-address-field"><label>公司详细地址</label><input type="text" id="c-location-address" placeholder="如 广东省深圳市福田区福华一路1号" autocomplete="street-address"></div>
+        <div class="fld full customer-location-autofill">
+          <div class="customer-location-summary"><span class="customer-location-icon"><i data-lucide="map-pin" aria-hidden="true"></i></span><span><b id="c-location-status">填写国家和详细地址后自动补齐</b><small id="c-location-path">省份/州、城市、区/县将自动识别</small></span><span class="grow"></span><span class="customer-location-badge" id="c-location-badge">待识别</span></div>
+          <details class="customer-location-adjust"><summary>调整识别结果</summary><div class="customer-location-fields"><div class="fld"><label>省份/州</label><input type="text" id="c-location-province" placeholder="自动补齐"></div><div class="fld"><label>城市</label><input type="text" id="c-location-city" placeholder="自动补齐"></div><div class="fld"><label>区/县</label><input type="text" id="c-location-district" placeholder="自动补齐"></div></div></details>
+        </div>
+        <div class="fld"><label>签约时间</label><input type="date" id="c-date"></div>
+        <div class="fld"><label>签约年份</label><input type="number" id="c-year" placeholder="选择签约时间后自动补齐" readonly></div>
+        <div class="fld"><label>客户跟进人</label><input type="text" id="c-owner" placeholder="负责人/销售/跟进人"></div>
+        <div class="fld full"><label>产品服务市场与类别</label>
+          <div class="tagselect" id="c-product-picker">
+            <div class="tag-picks" id="c-product-selected"></div>
+            <div class="customer-product-market">
+              <div class="customer-product-step"><span>1</span><label for="c-product-continent">洲</label><select id="c-product-continent"><option value="">选择洲</option></select></div>
+              <div class="customer-product-step"><span>2</span><label for="c-product-country">国家</label><select id="c-product-country" disabled><option value="">请先选择洲</option></select></div>
+              <div class="customer-product-step product"><span>3</span><label for="c-product-select">产品</label><select id="c-product-select" disabled><option value="">请先选择国家</option></select></div>
+            </div>
+            <div class="customer-product-custom"><input type="text" id="c-product-new" placeholder="当前国家没有对应产品？输入自定义产品" disabled><button class="btn ghost small" type="button" id="c-product-add" disabled>+ 新增</button></div>
+            <div class="customer-product-hint" id="c-product-market-hint">先选择产品服务对应的洲和国家，再选择产品。</div>
+          </div>
+        </div>
+        <div class="fld full"><label>客户来源渠道</label>
+          <div class="activity-picker">
+            <div class="activity-picker-controls">
+              <div class="fld"><label>一级渠道</label><select id="c-tier1"></select><div class="channel-tagrow compact"><span id="c-tier1-tag"></span></div></div>
+              <div class="fld"><label>二级渠道</label><select id="c-tier2"></select><div class="channel-tagrow compact"><span id="c-tier2-tag"></span></div></div>
+              <div class="fld"><label>三级渠道</label><div class="ctlrow"><select id="c-act-code"></select><button class="btn ghost small" type="button" id="c-act-add-tier3">+ 三级</button></div></div>
+              <div class="fld"><label>四级渠道</label><div class="ctlrow"><select id="c-tier4"></select><button class="btn ghost small" type="button" id="c-act-add-tier4">+ 四级</button></div><input type="text" id="c-tier4-name" placeholder="选中后可修改四级渠道名称"></div>
+            </div>
+          </div>
+        </div>
+        <div class="fld full"><div class="customer-channel-alert" id="c-channel-issues" hidden></div></div>
+        <div class="fld full"><label>原渠道标签(留痕,逗号分隔)</label><input type="text" id="c-tags"></div>
+        <div class="fld full"><label>备注</label><textarea id="c-note" placeholder="客户背景、跟进情况、特殊需求等"></textarea></div>
+      </div>
+      <div class="formactions split">
+        <div class="formaction-main">
+          <button class="btn" id="c-save">保存客户</button>
+          <button class="btn ghost" id="c-clear">清空表单</button>
+        </div>
+        <div class="form-import-panel">
+          <span class="tool-kicker">导入工具</span>
+          <button class="toolbtn" id="cust-template">模板</button>
+          <button class="toolbtn" id="cust-import">批量导入</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="hd">客户列表<span class="grow"></span><span class="pill" id="cust-count"></span><span class="scroll-actions"><button class="scroll-btn" data-scroll-table="cust-list" data-scroll-dir="-1" aria-label="向左">&#8249;</button><button class="scroll-btn" data-scroll-table="cust-list" data-scroll-dir="1" aria-label="向右">&#8250;</button></span></div>
+      <div class="listtools">
+        <div class="fld"><label>搜索</label><input type="text" id="cf-q" placeholder="客户/联系人/联系方式/产品/跟进人"></div>
+        <div class="fld"><label>签约时间范围</label><select id="cf-range-mode"></select></div>
+        <div class="fld range-month"><label>开始月份</label><input type="month" id="cf-range-start"></div>
+        <div class="fld range-month"><label>结束月份</label><input type="month" id="cf-range-end"></div>
+        <div class="fld"><label>一级渠道</label><select id="cf-tier1"></select></div>
+        <div class="fld"><label>二级渠道</label><select id="cf-tier2"></select></div>
+        <div class="fld"><label>三级渠道</label><select id="cf-activity"></select></div>
+        <div class="fld"><label>产品</label><select id="cf-product"></select></div>
+        <div class="fld"><label>跟进人</label><select id="cf-owner"></select></div>
+        <div class="fld"><label>渠道状态</label><select id="cf-channel-status"><option value="all">全部状态</option><option value="normal">渠道正常</option><option value="issue">渠道异常</option></select></div>
+        <div class="fld"><label>排序</label><select id="cf-sort"></select></div>
+        <div class="fld mini"><label>冻结前N列</label><select id="cf-freeze"><option value="0">0列</option><option value="1">1列</option><option value="2">2列</option><option value="3">3列</option></select></div>
+        <div class="fld mini"><label>显示行数</label><select id="cf-rows"></select></div>
+        <div class="grow"></div>
+        <button class="toolbtn" id="cf-clear">清除</button>
+      </div>
+      <input type="file" id="cust-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none">
+      <div class="scroll data-scroll"><table id="cust-list"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ 营业额 ============ -->
+  <section class="view" id="view-entry-rev">
+    <div class="card entry-rev-card">
+      <div class="hd">新增营业额明细</div>
+      <div class="formgrid">
+        <div class="fld"><label>客户 / 简称 *</label>
+          <div class="cust-combo" id="r-cust-combo">
+            <input type="hidden" id="r-cust">
+            <input type="text" id="r-cust-search" placeholder="输入简称或客户名">
+            <div class="cust-menu" id="r-cust-menu"></div>
+          </div>
+          <span class="hint" id="r-cust-picked">下拉可滚动选择客户</span>
+        </div>
+        <div class="fld"><label>月份 *</label><input type="month" id="r-month"></div>
+        <div class="fld"><label>金额 *</label><input type="number" id="r-amount" step="any"></div>
+      </div>
+      <div class="formactions split">
+        <div class="formaction-main">
+          <button class="btn" id="r-save">保存营业额</button>
+          <span class="hint dim">同一客户同一月份再次保存将覆盖原值。</span>
+        </div>
+        <div class="form-import-panel">
+          <span class="tool-kicker">导入工具</span>
+          <button class="toolbtn" id="rev-template">模板</button>
+          <button class="toolbtn" id="rev-import"><i data-lucide="sparkles" aria-hidden="true"></i>AI智能导入</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="hd">营业额明细<span class="grow"></span><span class="pill" id="rev-count"></span><span class="scroll-actions"><button class="scroll-btn" data-scroll-table="rev-list" data-scroll-dir="-1" aria-label="向左">&#8249;</button><button class="scroll-btn" data-scroll-table="rev-list" data-scroll-dir="1" aria-label="向右">&#8250;</button></span></div>
+      <div class="listtools">
+        <div class="fld"><label>搜索</label>
+          <div class="cust-combo" id="rf-cust-combo">
+            <input type="text" id="rf-q" placeholder="输入简称或客户名">
+            <div class="cust-menu" id="rf-cust-menu"></div>
+          </div>
+        </div>
+        <div class="fld"><label>时间范围</label><select id="rf-range-mode"></select></div>
+        <div class="fld range-month"><label>开始月份</label><input type="month" id="rf-range-start"></div>
+        <div class="fld range-month"><label>结束月份</label><input type="month" id="rf-range-end"></div>
+        <div class="fld"><label>时间口径</label><select id="rf-range-dimension"><option value="revenue">营业额月份</option><option value="signed_customer">签约客户时间</option></select><small class="hint dim" id="rf-range-hint"></small></div>
+        <div class="fld"><label>一级渠道</label><select id="rf-tier1"></select></div>
+        <div class="fld"><label>二级渠道</label><select id="rf-tier2"></select></div>
+        <div class="fld"><label>三级渠道</label><select id="rf-tier3"></select></div>
+        <div class="fld"><label>排序</label><select id="rf-sort"></select></div>
+        <div class="fld mini"><label>冻结前N列</label><select id="rf-freeze"><option value="0">0列</option><option value="1">1列</option><option value="2">2列</option><option value="3">3列</option></select></div>
+        <div class="fld mini"><label>显示行数</label><select id="rf-rows"></select></div>
+        <div class="grow"></div>
+        <div class="trend-filter">
+          <div class="fld"><label>走势范围</label><select id="rf-trend-mode"><option value="all">全部</option><option value="top">营业额前几</option><option value="bottom">营业额后几</option></select></div>
+          <div class="fld mini"><label>数量</label><input type="number" id="rf-trend-n" min="1" step="1" value="5"></div>
+        </div>
+        <button class="toolbtn" id="rf-clear">清除</button>
+      </div>
+      <div class="summary-strip" id="rev-summary"></div>
+      <div class="scroll data-scroll"><table id="rev-list"></table></div>
+      <input type="file" id="rev-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none">
+      <div class="trend-wrap" id="rev-trend"></div>
+
+    </div>
+  </section>
+
+  <!-- ============ 渠道管理 ============ -->
+  <section class="view" id="view-channels">
+    <details class="channel-guard"><summary><span class="channel-guard-icon"><i data-lucide="shield-check" aria-hidden="true"></i></span><span><b>操作保护</b><small>改名自动同步，历史引用不会丢失</small></span><span class="grow"></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><p>被引用或仍有下级的渠道不可直接删除或降级。请先迁移下级与业务引用，或将渠道停用并保留历史数据。</p></details>
+    <div class="card channel-page-card">
+      <div class="hd"><span>渠道结构</span><span class="hint">逐层浏览和维护一至四级渠道</span><span class="grow"></span>
+        <button class="btn small" id="ch-add-t1"><i data-lucide="plus" aria-hidden="true"></i>新增一级渠道</button></div>
+      <div id="chan-editor"></div>
+    </div>
+  </section>
+
+  <!-- ============ 曝光录入 ============ -->
+  <section class="view" id="view-entry-exp">
+    <div class="card">
+      <div class="hd">新增 / 编辑 媒体曝光<span class="grow"></span><span class="hint dim" id="exp-editing"></span></div>
+      <div class="formgrid">
+        <div class="fld"><label>日期 *</label><input type="date" id="ex-date"></div>
+        <div class="fld"><label>周次</label><select id="ex-week"><option value="">(按日期自动)</option><option value="1">第1周</option><option value="2">第2周</option><option value="3">第3周</option><option value="4">第4周</option><option value="5">第5周</option></select></div>
+        <div class="fld"><label>区域</label><select id="ex-region"><option value="国内">国内</option><option value="国外">国外</option><option value="外部曝光">外部曝光</option></select></div>
+        <div class="fld"><label>渠道 *</label><select id="ex-channel"></select></div>
+        <div class="fld"><label>类型</label><select id="ex-type"><option>图文</option><option>视频</option></select></div>
+        <div class="fld"><label>发布数量</label><input type="number" id="ex-posts" min="0" step="1" placeholder="0"></div>
+        <div class="fld"><label>阅读·曝光</label><input type="number" id="ex-reads" min="0" step="1" placeholder="0"></div>
+        <div class="fld"><label>图素数量</label><input type="number" id="ex-images" min="0" step="1" placeholder="0"></div>
+        <div class="fld"><label>互动量(点赞+评论)</label><input type="number" id="ex-interactions" min="0" step="1" placeholder="0"></div>
+        <div class="fld"><label>粉丝增长</label><input type="number" id="ex-follower" step="1" placeholder="0"></div>
+        <div class="fld"><label>主页访客</label><input type="number" id="ex-visitors" min="0" step="1" placeholder="0"></div>
+        <div class="fld"><label>同比%上周</label><input type="number" id="ex-wow" step="0.1" placeholder="自动计算" readonly style="background:#f3f4f8;color:var(--c-muted)"><span class="hint">阅读·曝光与上周同渠道自动比较</span></div>
+        <div class="fld"><label>增长渠道</label><input type="text" id="ex-growth" placeholder="搜一搜 / 推荐 / 转发"></div>
+        <div class="fld full" style="grid-column:1/-1">
+          <button type="button" class="toolbtn small" id="ex-detail-toggle">+ 详情(标题 / 归属 / 备注)</button>
+        </div>
+        <div class="exp-form-detail formgrid" id="ex-detail" style="grid-template-columns:1fr 1fr 1fr;gap:10px;grid-column:1/-1">
+          <div class="fld"><label>本周文章标题</label><input type="text" id="ex-title" placeholder="选填"></div>
+          <div class="fld"><label>归属人</label><input type="text" id="ex-owner" placeholder="选填"></div>
+          <div class="fld"><label>备注</label><input type="text" id="ex-note" placeholder="选填"></div>
+        </div>
+      </div>
+      <div class="formactions split">
+        <div class="formaction-main">
+          <button class="btn" id="ex-save">保存</button>
+          <button class="btn ghost" id="ex-clear-btn">清空</button>
+          <button class="btn ghost danger" id="ex-delete" style="display:none">删除</button>
+        </div>
+        <div class="form-import-panel">
+          <span class="tool-kicker">导入工具</span>
+          <button class="toolbtn" id="exp-template">模板</button>
+          <button class="toolbtn" id="exp-import"><i data-lucide="sparkles" aria-hidden="true"></i>AI智能导入</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd">媒体曝光记录<span class="grow"></span><span class="pill" id="exp-list-count">— 条</span></div>
+      <div class="listtools">
+        <input type="text" id="exf-q" aria-label="搜索媒体曝光记录" placeholder="搜索标题 / 备注 / 渠道">
+        <div class="fld"><label>区域</label><select id="exf-region"><option value="all">全部</option><option value="国内">国内</option><option value="国外">国外</option><option value="外部曝光">外部曝光</option></select></div>
+        <div class="fld"><label>渠道</label><select id="exf-channel"><option value="all">全部</option></select></div>
+        <div class="fld"><label>时间范围</label><select id="exf-range-mode"></select></div>
+        <div class="fld range-month"><label>开始月份</label><input type="month" id="exf-range-start"></div>
+        <div class="fld range-month"><label>结束月份</label><input type="month" id="exf-range-end"></div>
+        <div class="fld"><label>周</label><select id="exf-week"><option value="all">全部周</option></select></div>
+        <div class="fld"><label>排序</label><select id="exf-sort">
+          <option value="date_desc">日期 ↓</option>
+          <option value="date_asc">日期 ↑</option>
+          <option value="reads_desc">阅读·曝光 ↓</option>
+          <option value="reads_asc">阅读·曝光 ↑</option>
+        </select></div>
+        <div class="fld"><label>冻结</label><select id="exf-freeze"><option value="0">0列</option><option value="1">1列</option><option value="2">2列</option></select></div>
+        <div class="fld mini"><label>显示行数</label><select id="exf-rows"></select></div>
+        <div class="grow"></div>
+        <input type="file" id="exp-file" accept=".xlsx,.csv" style="display:none">
+        <button class="toolbtn" id="exf-clear">清除筛选</button>
+      </div>
+      <div class="scroll data-scroll"><table id="exp-list"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="hd">媒体曝光分析<span class="grow"></span><span class="pill" id="exp-scope">全部渠道 · 累计</span></div>
+      <div class="listtools" id="exp-analysis-filters">
+        <div class="fld"><label>区域</label><select id="ef-region"><option value="all">全部区域</option><option value="国内">国内</option><option value="国外">国外</option><option value="外部曝光">外部曝光</option></select></div>
+        <div class="fld"><label id="ef-channel-label">媒体渠道</label><div class="exposure-channel-multi" id="ef-channel-multi"><button class="exposure-channel-trigger" id="ef-channel-trigger" type="button" aria-haspopup="listbox" aria-controls="ef-channel-menu" aria-expanded="false" aria-labelledby="ef-channel-label ef-channel-summary"><span id="ef-channel-summary">全部渠道</span><i data-lucide="chevron-down" aria-hidden="true"></i></button><div class="exposure-channel-menu" id="ef-channel-menu" role="listbox" aria-multiselectable="true" aria-label="选择媒体渠道" hidden><button type="button" data-exposure-channel-all role="option"><span class="exposure-channel-check" aria-hidden="true"></span><b>全部渠道</b></button><div id="ef-channel-options"></div></div><input type="hidden" id="ef-channel" value="all"></div></div>
+        <div class="fld"><label>时间范围</label><select id="ef-range-mode"></select></div>
+        <div class="fld range-month"><label>开始月份</label><input type="month" id="ef-range-start"></div>
+        <div class="fld range-month"><label>结束月份</label><input type="month" id="ef-range-end"></div>
+        <div class="fld"><label>周</label><select id="ef-week"><option value="all">全部周</option></select></div>
+        <div class="grow"></div>
+        <button class="toolbtn" id="ef-clear">清除筛选</button>
+      </div>
+      <div class="kpis" id="exp-kpis"></div>
+      <div class="exp-kpi-foot" id="exp-kpi-foot">选择时间范围或周时，自动对比等长的上一期。</div>
+      <div class="sub-card">
+        <div class="hd">媒体曝光价值表<span class="hint dim" style="font-size:10px;margin-left:6px">跟随上方筛选</span><span class="grow"></span><span class="pill" id="expv-count">— 个渠道</span><label class="hd-freeze">冻结<select id="evf-freeze"><option value="0">0列</option><option value="1">1列</option><option value="2">2列</option></select></label><span class="scroll-actions"><button class="scroll-btn" data-scroll-table="exp-value-table" data-scroll-dir="-1" aria-label="向左">&#8249;</button><button class="scroll-btn" data-scroll-table="exp-value-table" data-scroll-dir="1" aria-label="向右">&#8250;</button></span></div>
+        <div class="scroll data-scroll"><table id="exp-value-table"></table></div>
+      </div>
+      <div class="sub-card">
+        <div class="hd">区域对比<span class="hint dim" style="font-size:10px;margin-left:6px">支持独立日期范围</span><span class="grow"></span><span class="pill" id="expr-count">— 个区域</span></div>
+        <div class="region-compare-toolbar">
+          <div class="fld"><label>对比时间</label><select id="expr-date-mode"><option value="year">当前年份全年</option><option value="previous_year">上一年份全年</option><option value="custom">自定义日期</option></select></div>
+          <div class="fld"><label>开始日期</label><input type="date" id="expr-date-start"></div>
+          <div class="fld"><label>结束日期</label><input type="date" id="expr-date-end"></div>
+          <div class="region-compare-note" id="expr-range-note">选择范围后，对比等长的上一周期。</div>
+          <button type="button" class="toolbtn" id="expr-date-reset">恢复本年</button>
+        </div>
+        <div class="scroll data-scroll"><table id="exp-region-table"></table></div>
+      </div>
+      <div class="sub-card">
+        <div class="hd">曝光走势<span class="grow"></span><span class="pill" id="exp-trend-note">—</span><button class="toolbtn" id="exp-trend-toggle">显示图例</button></div>
+        <div id="exp-trend"></div>
+      </div>
+      <div class="sub-card">
+        <div class="hd">媒体曝光透视<span class="hint dim" style="font-size:10px;margin-left:6px">跟随上方时间范围</span><span class="seg seg-sm" id="exp-pivot-mode" style="margin-left:8px"><button data-mode="week" class="active">周度</button><button data-mode="month">月度</button></span><span class="grow"></span><span class="pill" id="exp-pivot-count">—</span><label class="hd-freeze">冻结<select id="ewf-freeze"><option value="0">0列</option><option value="1" selected>1列</option><option value="2">2列</option></select></label><span class="scroll-actions"><button class="scroll-btn" data-scroll-table="exp-pivot-table" data-scroll-dir="-1" aria-label="向左">&#8249;</button><button class="scroll-btn" data-scroll-table="exp-pivot-table" data-scroll-dir="1" aria-label="向右">&#8250;</button></span></div>
+        <div class="scroll data-scroll"><table id="exp-pivot-table"></table></div>
+      </div>
+    </div>
+  </section>
+<section class="view" id="view-ai-console"><div id="ai-console-root"></div></section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<div class="modal-mask" id="import-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <div class="hd"><span id="import-title">批量导入</span><span class="grow"></span><button class="toolbtn small" id="import-close">关闭</button></div>
+    <div class="modal-body">
+      <div id="import-hint" class="hint dim" style="margin-bottom:10px">
+        支持 .xlsx / .csv(逗号分隔,UTF-8)。表头大小写不敏感,常见同义词可自动识别。导入前会在此预览,确认无误再写入。营业额按日/多行明细会自动按客户月份累加。校验未通过的行可一键导出待修正CSV。
+      </div>
+      <div class="formgrid" style="grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fld full"><label>识别的列</label><div id="import-columns" class="hint dim">尚未选择文件</div></div>
+      </div>
+      <div class="import-adjust-bar">
+        <div class="fld"><label id="import-month-label">统一月份</label><input type="month" id="import-month-override"></div>
+        <div class="fld"><label>月份处理</label><div class="import-adjust-actions"><button type="button" class="toolbtn small" id="import-month-clear">按文件识别</button></div></div>
+        <div class="import-adjust-hint" id="import-month-hint">留空时按上传文件自动识别；选择年月后会覆盖本次预览和最终导入月份。</div>
+      </div>
+        <div id="import-summary" class="hint" style="margin:10px 0"></div>
+        <div class="import-edit-guide">线索导入支持逐行修改。点“修改本行”展开编辑，修改后会重新校验；只有通过校验的行会写入系统。</div>
+      <div class="data-scroll-wrap" style="max-height:46vh">
+        <table id="import-preview">
+          <thead><tr></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="formactions" style="padding:14px 0 0">
+        <button class="btn" id="import-confirm">确认导入</button>
+        <button class="toolbtn small" id="import-export-fail" style="display:none">导出待修正CSV</button>
+        <button class="btn ghost" id="import-cancel">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ai-import-mask" id="ai-import-modal" aria-hidden="true">
+  <section class="ai-import-shell" role="region" aria-labelledby="ai-import-title">
+    <header class="ai-import-head">
+      <div class="ai-import-heading">
+        <span class="ai-import-brand-icon"><i data-lucide="square-terminal" aria-hidden="true"></i></span>
+        <div class="ai-import-heading-copy">
+          <span class="ai-import-eyebrow">市场线索</span>
+          <h2 id="ai-import-title">AI 控制台</h2>
+          <p id="ai-import-subtitle">统一管理智能导入、数据校对与模型配置。</p>
+        </div>
+      </div>
+      <div class="ai-import-head-actions">
+        <button class="toolbtn" id="ai-import-config" type="button" aria-controls="event-ai-drawer" aria-expanded="false"><i data-lucide="settings-2" aria-hidden="true"></i>AI配置</button>
+        <button class="toolbtn" id="ai-import-close" type="button"><i data-lucide="x" aria-hidden="true"></i>关闭</button>
+      </div>
+    </header>
+
+    <div class="ai-import-steps" id="ai-import-steps" aria-label="导入进度">
+      <span data-ai-import-step="upload"><b>1</b>上传文件</span>
+      <i aria-hidden="true"></i>
+      <span data-ai-import-step="analyze"><b>2</b>AI分析整理</span>
+      <i aria-hidden="true"></i>
+      <span data-ai-import-step="review"><b>3</b>批量校对</span>
+      <i aria-hidden="true"></i>
+      <span data-ai-import-step="confirm"><b>4</b>确认入库</span>
+    </div>
+
+    <nav class="ai-import-modules" id="ai-import-modules" aria-label="选择导入模块">
+      <button type="button" data-ai-import-module="activity"><span><i data-lucide="calendar-days" aria-hidden="true"></i></span><b>市场活动</b><small>活动、渠道与成本</small></button>
+      <button type="button" data-ai-import-module="lead"><span><i data-lucide="contact-round" aria-hidden="true"></i></span><b>市场线索</b><small>公司、联系人与需求</small></button>
+      <button type="button" data-ai-import-module="revenue"><span><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><b>营业额</b><small>客户、月份与金额</small></button>
+      <button type="button" data-ai-import-module="exposure"><span><i data-lucide="radio-tower" aria-hidden="true"></i></span><b>品牌曝光</b><small>渠道、发布与曝光</small></button>
+    </nav>
+
+    <div class="ai-import-stage" id="ai-import-upload-stage">
+      <div class="ai-import-drop" id="ai-import-drop" tabindex="0" role="button" aria-controls="ai-import-file" aria-describedby="ai-import-drop-copy ai-import-drop-status">
+        <span class="ai-import-drop-icon"><i data-lucide="files" aria-hidden="true"></i></span>
+        <h3 id="ai-import-upload-title">上传业务资料</h3>
+        <p id="ai-import-drop-copy">拖拽文件到这里，或复制后按 <kbd>Ctrl / ⌘V</kbd> 粘贴</p>
+        <span class="ai-import-drop-formats">支持 Excel、CSV、PDF、JPG、PNG、WebP；也可粘贴截图或 Excel 单元格。</span>
+        <button class="btn" id="ai-import-choose" type="button"><i data-lucide="upload" aria-hidden="true"></i>选择文件</button>
+        <small id="ai-import-drop-status" role="status" aria-live="polite">图片限10MB，表格限15MB，PDF限20MB。</small>
+        <input type="file" id="ai-import-file" accept=".xlsx,.csv,.pdf,.jpg,.jpeg,.png,.webp,text/csv,application/pdf,image/jpeg,image/png,image/webp,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+      </div>
+      <div class="ai-import-queue-wrap" id="ai-import-queue-wrap" hidden>
+        <div class="ai-import-section-head"><div><span>待处理文件</span><b id="ai-import-file-count">0 个</b></div><button class="toolbtn small" id="ai-import-add" type="button">继续添加</button></div>
+        <div class="ai-import-queue" id="ai-import-queue"></div>
+      </div>
+      <div class="ai-import-upload-actions">
+        <span id="ai-import-upload-hint">文件只在本次识别中使用，不会直接写入线索库。</span>
+        <button class="toolbtn" id="ai-import-restore-draft" type="button" aria-label="恢复上次导入草稿" hidden>恢复上次草稿</button>
+        <button class="btn" id="ai-import-start" type="button" disabled><i data-lucide="sparkles" aria-hidden="true"></i>开始分析整理</button>
+      </div>
+    </div>
+
+    <div class="ai-import-stage" id="ai-import-processing-stage" hidden>
+      <div class="ai-import-processing-card" aria-busy="true">
+        <div class="ai-import-processing-heading">
+          <span class="ai-import-spinner" aria-hidden="true"></span>
+          <div>
+            <h3 id="ai-import-processing-title">正在识别线索资料</h3>
+            <p id="ai-import-processing-detail">准备读取文件结构…</p>
+          </div>
+          <strong id="ai-import-meter-percent">0%</strong>
+        </div>
+        <div class="ai-import-meter" role="progressbar" aria-label="资料识别进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="ai-import-meter-bar"></span></div>
+        <div class="ai-import-processing-meta">
+          <span id="ai-import-processing-stage-label">准备开始</span>
+          <span id="ai-import-processing-count">0 / 0</span>
+          <span id="ai-import-processing-elapsed">已用时 0秒</span>
+          <span id="ai-import-processing-eta">正在估算</span>
+        </div>
+        <div class="ai-import-processing-log-wrap">
+          <b>处理动态</b>
+          <ol id="ai-import-processing-log" class="ai-import-processing-log" role="log" aria-live="polite" aria-relevant="additions text"></ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-import-stage" id="ai-import-review-stage" hidden>
+      <div class="ai-import-sources" id="ai-import-sources"></div>
+      <div class="ai-import-summary" id="ai-import-summary"></div>
+      <div class="ai-import-workspace">
+        <section class="ai-import-grid-card">
+          <div class="ai-import-toolbar">
+            <div class="ai-import-toolbar-left">
+              <b id="ai-import-selected-count">已选择 0 条 · 可导入 0 条</b>
+              <div class="ai-import-filter-tabs" id="ai-import-filter-tabs">
+                <button class="active" type="button" data-ai-import-filter="all">全部</button>
+                <button type="button" data-ai-import-filter="issues">仅看异常</button>
+                <button type="button" data-ai-import-filter="duplicates">疑似重复</button>
+                <button class="toolbtn" type="button" id="ai-import-batch-confirm-warnings">批量确认已选警告</button>
+              </div>
+              <details class="ai-import-settings" id="ai-import-settings">
+                <summary><i data-lucide="list-filter" aria-hidden="true"></i><span>导入设置</span><b id="ai-import-settings-badge" hidden></b></summary>
+                <div class="ai-import-settings-menu">
+                  <div class="ai-import-settings-head"><b>导入范围</b><span>应用后重新选择符合规则的记录</span></div>
+                  <label class="ai-import-setting-option"><input id="ai-import-exclude-issues" type="checkbox"><span><b>剔除异常</b><small id="ai-import-exclude-issues-count">必须修正和待确认 0 条</small></span></label>
+                  <label class="ai-import-setting-option"><input id="ai-import-exclude-duplicates" type="checkbox"><span><b>剔除疑似重复</b><small id="ai-import-exclude-duplicates-count">疑似重复 0 条</small></span></label>
+                  <label class="ai-import-selection" for="ai-import-select-preset"><span>快速选择</span><select id="ai-import-select-preset" aria-label="按导入状态选择记录"></select></label>
+                  <div class="ai-import-settings-actions"><button class="toolbtn small" id="ai-import-select-all-reset" type="button">恢复全选</button><button class="btn small" id="ai-import-apply-rules" type="button">应用规则</button></div>
+                </div>
+              </details>
+            </div>
+            <div class="ai-import-batch">
+              <span>批量修改</span>
+              <select id="ai-import-batch-field" aria-label="批量修改字段"></select>
+              <span>设为</span>
+              <span class="ai-import-batch-value" id="ai-import-batch-value"></span>
+              <label class="ai-import-fill" title="仅填空白"><span>仅填空白</span><input id="ai-import-fill-blanks" type="checkbox" checked aria-label="仅填空白"><i aria-hidden="true"></i></label>
+              <button class="btn small" id="ai-import-apply-batch" type="button">应用</button>
+              <button class="toolbtn small" id="ai-import-undo" type="button" disabled>撤销</button>
+            </div>
+          </div>
+          <div class="ai-import-table-scroll">
+            <table class="ai-import-table" id="ai-import-table"></table>
+          </div>
+        </section>
+        <aside class="ai-import-inspector" id="ai-import-inspector" aria-live="polite"></aside>
+      </div>
+      <footer class="ai-import-footer">
+        <div><b>本次不会直接覆盖已有线索</b><span id="ai-import-footer-note">请先处理必须修正项与重复数据。</span></div>
+        <button class="toolbtn" id="ai-import-draft" type="button">保存草稿</button>
+        <button class="toolbtn" id="ai-import-back" type="button">返回</button>
+        <button class="btn" id="ai-import-confirm" type="button">确认导入 0 条</button>
+      </footer>
+    </div>
+
+    <div class="ai-import-stage" id="ai-import-success-stage" hidden>
+      <div class="ai-import-success-card">
+        <span><i data-lucide="check" aria-hidden="true"></i></span>
+        <h3>线索导入完成</h3>
+        <p id="ai-import-success-copy"></p>
+        <div><button class="toolbtn" id="ai-import-new-batch" type="button">继续导入</button><button class="btn" id="ai-import-view-leads" type="button">查看线索明细</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-mask action-center-modal" id="action-center-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="action-center-title">
+    <div class="hd"><span id="action-center-title">经营行动中心</span><span class="grow"></span><button class="toolbtn small" id="action-center-refresh" type="button">刷新事项</button><button class="toolbtn small" id="action-center-close" type="button">关闭</button></div>
+    <div class="modal-body">
+      <div class="action-center-kpis" id="action-center-kpis"></div>
+      <div class="action-center-tools">
+        <div class="fld"><label for="action-center-status">处理状态</label><select id="action-center-status"><option value="pending">待处理</option><option value="snoozed">已暂缓</option><option value="closed">已闭环</option><option value="all">全部状态</option></select></div>
+        <div class="fld"><label for="action-center-type">事项类型</label><select id="action-center-type"><option value="all">全部类型</option><option value="event-task">活动任务</option><option value="registration">报名截止</option><option value="next-action">活动下一步</option><option value="stale-lead">线索跟进</option><option value="ad-performance">广告投放</option><option value="design-request">设计需求</option><option value="exposure-action">品牌曝光行动</option><option value="target-risk">目标预警</option><option value="monthly-review">月度复盘</option><option value="review-action">复盘行动</option><option value="data-health">数据风险</option></select></div>
+        <div class="fld"><label for="action-center-owner">负责人</label><select id="action-center-owner"><option value="all">全部负责人</option><option value="__unassigned">未分配</option></select></div>
+        <span class="grow"></span><span class="action-center-count" id="action-center-count">0项</span>
+      </div>
+      <div class="action-center-list" id="action-center-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask funnel-drilldown-modal" id="funnel-drilldown-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="funnel-drilldown-title">
+    <div class="hd"><span id="funnel-drilldown-title">经营贡献下钻</span><span class="grow"></span><button class="toolbtn small" id="funnel-drilldown-refresh" type="button">刷新数据</button><button class="toolbtn small" id="funnel-drilldown-close" type="button">关闭</button></div>
+    <div class="modal-body">
+      <div class="funnel-drilldown-scope" id="funnel-drilldown-scope"></div>
+      <div class="funnel-stage-tabs" id="funnel-drilldown-tabs" role="tablist" aria-label="经营贡献阶段"></div>
+      <div class="funnel-drilldown-kpis" id="funnel-drilldown-kpis"></div>
+      <div class="funnel-drilldown-tools">
+        <div class="fld"><label for="funnel-drilldown-query">搜索明细</label><input type="search" id="funnel-drilldown-query" placeholder="客户、渠道、联系人或月份"></div>
+        <div class="fld"><label for="funnel-drilldown-tier2">渠道范围</label><select id="funnel-drilldown-tier2"><option value="all">全部渠道</option></select></div>
+        <div class="fld"><label for="funnel-drilldown-owner">负责人</label><select id="funnel-drilldown-owner"><option value="all">全部负责人</option></select></div>
+        <div class="fld" id="funnel-drilldown-status-field" hidden><label for="funnel-drilldown-status">录入状态</label><select id="funnel-drilldown-status"><option value="all">全部</option><option value="recorded">有记录</option><option value="missing">无记录</option></select></div>
+        <span class="funnel-drilldown-count" id="funnel-drilldown-count">0 条记录</span>
+      </div>
+      <div class="funnel-drilldown-list" id="funnel-drilldown-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask performance-review-modal" id="performance-review-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+    <div class="hd"><span id="review-modal-title">月度经营复盘</span><span class="grow"></span><button class="toolbtn small" id="review-new" type="button">新建复盘</button><button class="toolbtn small" id="review-modal-close" type="button">关闭</button></div>
+    <div class="modal-body">
+      <div class="review-editor">
+        <div class="review-editor-head"><i data-lucide="clipboard-check" aria-hidden="true"></i><b id="review-editor-title">新建月度复盘</b></div>
+        <div class="review-toolbar">
+          <div class="fld"><label for="review-month">复盘月份</label><input id="review-month" type="month"></div>
+          <div class="fld"><label for="review-tier1">一级渠道</label><select id="review-tier1"><option value="all">全部渠道</option></select></div>
+          <div class="fld"><label for="review-tier2">二级渠道</label><select id="review-tier2" disabled><option value="all">先选一级渠道</option></select></div>
+          <div class="fld"><label for="review-tier3">三级渠道</label><select id="review-tier3" disabled><option value="all">先选二级渠道</option></select></div>
+          <div class="fld"><label for="review-status">复盘状态</label><select id="review-status"><option value="draft">草稿</option><option value="final">已定稿</option></select></div>
+          <div class="fld"><label for="review-owner">负责人</label><input id="review-owner" placeholder="复盘负责人"></div>
+        </div>
+        <div class="review-snapshot"><div class="review-snapshot-meta" id="review-snapshot-meta"></div><div class="review-snapshot-grid" id="review-snapshot-grid"></div></div>
+        <div class="review-copy" id="review-copy">
+          <div class="fld full"><div class="review-copy-head"><label for="review-conclusion">核心结论</label><span class="review-copy-tools"><button class="toolbtn small" id="review-ai-conclusion" type="button" data-review-ai-mode="analysis" data-review-ai-field="conclusion">AI分析</button><button class="toolbtn small" id="review-polish-conclusion" type="button" data-review-ai-mode="polish" data-review-ai-field="conclusion">优化文案</button></span></div><textarea id="review-conclusion" placeholder="本月经营结果和目标达成判断"></textarea></div>
+          <div class="fld"><div class="review-copy-head"><label for="review-reasons">偏差原因</label><span class="review-copy-tools"><button class="toolbtn small" id="review-ai-reasons" type="button" data-review-ai-mode="analysis" data-review-ai-field="reasons">AI分析</button><button class="toolbtn small" id="review-polish-reasons" type="button" data-review-ai-mode="polish" data-review-ai-field="reasons">优化文案</button></span></div><textarea id="review-reasons" placeholder="主要贡献、目标差距和预算原因"></textarea></div>
+          <div class="fld"><div class="review-copy-head"><label for="review-actions">下月动作</label><span class="review-copy-tools"><button class="toolbtn small" id="review-ai-actions" type="button" data-review-ai-mode="analysis" data-review-ai-field="actions">AI分析</button><button class="toolbtn small" id="review-polish-actions" type="button" data-review-ai-mode="polish" data-review-ai-field="actions">优化文案</button></span></div><textarea id="review-actions" placeholder="具体动作、负责人和检查节点"></textarea></div>
+        </div>
+        <section class="review-action-section">
+          <div class="review-action-head"><h3>行动项追踪</h3><span class="target-progress-badge" id="review-action-count">0 项</span><span class="grow"></span><button class="toolbtn small" id="review-action-seed" type="button">从下月动作生成</button><button class="toolbtn small" id="review-action-add" type="button">新增行动项</button></div>
+          <div class="review-action-list" id="review-action-list"></div>
+        </section>
+        <div class="review-editor-actions"><span class="review-ai-status" id="review-ai-status" role="status" aria-live="polite"></span><button class="toolbtn" id="review-ai-prompt" type="button">提示词</button><button class="toolbtn" id="review-ai-generate" type="button">AI分析复盘</button><button class="toolbtn" id="review-generate" type="button">规则草稿</button><button class="btn ghost" id="review-clear" type="button">清空表单</button><button class="btn" id="review-save" type="button">保存复盘</button></div>
+      </div>
+      <div class="review-list-head"><h3>历史复盘</h3><span class="target-progress-badge" id="review-list-count">0 条复盘</span></div>
+      <div class="review-list" id="review-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask executive-report-modal" id="executive-report-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="executive-report-title">
+    <div class="hd"><span id="executive-report-title">管理层经营简报</span><span class="grow"></span><button class="toolbtn small" id="executive-report-decisions" type="button">记录决策</button><button class="toolbtn small" id="executive-report-ai" type="button">AI撰写 / 提示词</button><button class="toolbtn small" id="executive-report-copy" type="button">复制摘要</button><button class="toolbtn small" id="executive-report-export" type="button">导出HTML</button><button class="toolbtn small" id="executive-report-print" type="button">打印 / PDF</button><button class="toolbtn small" id="executive-report-close" type="button">关闭</button></div>
+    <div class="modal-body"><section class="executive-decision-panel" id="executive-decision-panel" hidden><div class="executive-decision-panel-head"><h3>管理决策追踪</h3><span>保存后自动进入经营行动中心</span></div><div class="executive-decision-form"><div class="fld"><label for="executive-decision-title">决策事项</label><input id="executive-decision-title" autocomplete="off" placeholder="例如：缩减低转化活动预算"></div><div class="fld"><label for="executive-decision-owner">负责人</label><input id="executive-decision-owner" autocomplete="off"></div><div class="fld"><label for="executive-decision-due">截止日期</label><input id="executive-decision-due" type="date"></div><div class="fld"><label for="executive-decision-priority">优先级</label><select id="executive-decision-priority"><option value="high">高</option><option value="medium" selected>中</option><option value="low">低</option></select></div><div class="executive-decision-form-actions"><button class="toolbtn" id="executive-decision-cancel" type="button">取消编辑</button><button class="btn" id="executive-decision-save" type="button">保存决策</button></div></div><div class="executive-decision-list" id="executive-decision-list"></div></section><div class="executive-report-body" id="executive-report-body"></div></div>
+  </div>
+</div>
+
+<div class="modal-mask target-modal" id="target-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="target-modal-title">
+    <div class="hd"><span id="target-modal-title">经营目标管理</span><span class="grow"></span><button class="toolbtn small" id="target-new" type="button">新增目标</button><button class="toolbtn small" id="target-modal-close" type="button">关闭</button></div>
+    <div class="modal-body">
+      <div class="target-editor">
+        <div class="target-editor-head"><i data-lucide="target" aria-hidden="true"></i><b id="target-editor-title">新增经营目标</b></div>
+        <div class="target-editor-form">
+          <div class="fld"><label for="target-month">目标月份</label><input id="target-month" type="month"></div>
+          <div class="fld"><label for="target-tier1">一级渠道</label><select id="target-tier1"><option value="all">全部渠道</option></select></div>
+          <div class="fld"><label for="target-tier2">二级渠道</label><select id="target-tier2" disabled><option value="all">先选一级渠道</option></select></div>
+          <div class="fld"><label for="target-tier3">三级渠道</label><select id="target-tier3" disabled><option value="all">先选二级渠道</option></select></div>
+          <div class="fld"><label for="target-leads_target">总线索目标</label><input id="target-leads_target" type="number" min="0" step="1"></div>
+          <div class="fld"><label for="target-valid_target">有效线索目标</label><input id="target-valid_target" type="number" min="0" step="1"></div>
+          <div class="fld"><label for="target-opportunities_target">商机目标</label><input id="target-opportunities_target" type="number" min="0" step="1"></div>
+          <div class="fld"><label for="target-signed_target">签约目标</label><input id="target-signed_target" type="number" min="0" step="1"></div>
+          <div class="fld"><label for="target-revenue_target">营业额目标</label><input id="target-revenue_target" type="number" min="0" step="0.01"></div>
+          <div class="fld"><label for="target-cost_budget">费用预算</label><input id="target-cost_budget" type="number" min="0" step="0.01"></div>
+          <div class="fld"><label for="target-valid_rate_target">有效线索率目标（%）</label><input id="target-valid_rate_target" type="number" min="0" max="100" step="0.1"></div>
+          <div class="fld"><label for="target-sign_rate_target">线索签约率目标（%）</label><input id="target-sign_rate_target" type="number" min="0" max="100" step="0.1"></div>
+          <div class="fld"><label for="target-exposure_target">品牌曝光目标</label><input id="target-exposure_target" type="number" min="0" step="1"></div>
+          <div class="fld"><label for="target-design_on_time_target">设计准时率目标（%）</label><input id="target-design_on_time_target" type="number" min="0" max="100" step="0.1"></div>
+          <div class="fld"><label for="target-owner">负责人</label><input id="target-owner" type="text"></div>
+          <div class="fld full"><label for="target-note">备注</label><textarea id="target-note"></textarea></div>
+        </div>
+        <div class="target-editor-actions"><button class="btn small" id="target-save" type="button">保存目标</button><button class="toolbtn small" id="target-clear" type="button">清空表单</button></div>
+      </div>
+      <div class="target-list-head"><h3>已设置目标</h3><span class="target-progress-badge" id="target-list-count">0 条目标</span></div>
+      <div class="target-list" id="target-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask data-health-modal" id="data-health-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="data-health-title">
+    <div class="hd"><span id="data-health-title">数据健康中心</span><span class="grow"></span><button class="toolbtn small" id="data-health-refresh" type="button">重新检查</button><button class="toolbtn small" id="data-health-export" type="button">导出清单</button><button class="toolbtn small" id="data-health-close" type="button">关闭</button></div>
+    <div class="modal-body">
+      <div class="data-health-kpis" id="data-health-kpis"></div>
+      <div class="data-health-tools"><div class="fld"><label>问题状态</label><select id="data-health-status"><option value="pending">待处理</option><option value="deferred">已暂缓</option><option value="accepted">已确认例外</option><option value="all">全部状态</option></select></div><div class="fld"><label>问题级别</label><select id="data-health-severity"><option value="all">全部级别</option><option value="critical">严重问题</option><option value="warn">待补资料</option><option value="info">优化建议</option></select></div><div class="fld"><label>业务模块</label><select id="data-health-module"><option value="all">全部模块</option><option>活动</option><option>渠道</option><option>线索</option><option>客户</option><option>营业额</option><option>曝光</option><option>设计</option><option>投放</option><option>目标</option><option>复盘</option><option>系统</option></select></div></div>
+      <div class="data-health-batch"><div class="fld"><label for="data-health-batch-type">同类问题</label><select id="data-health-batch-type"><option value="">当前筛选无可批量类型</option></select></div><span class="data-health-batch-count" id="data-health-batch-count">0 条</span><button class="toolbtn small" id="data-health-batch-defer" type="button" disabled><i data-lucide="clock-3" aria-hidden="true"></i>批量暂缓7天</button><button class="toolbtn small" id="data-health-batch-accept" type="button" disabled><i data-lucide="badge-check" aria-hidden="true"></i>批量确认例外</button><button class="toolbtn small" id="data-health-batch-restore" type="button" disabled><i data-lucide="undo-2" aria-hidden="true"></i>批量恢复待处理</button></div>
+      <div class="data-health-list" id="data-health-list"></div>
+      <h3 class="data-health-section-title">变更记录</h3>
+      <div class="data-change-tools"><div class="fld"><label for="data-change-query">搜索操作或成员</label><input id="data-change-query" type="search" placeholder="例如：保存活动、吴涛"></div><div class="fld"><label for="data-change-view">业务页面</label><select id="data-change-view"><option value="all">全部页面</option><option value="dash">市场看板</option><option value="eventlib">市场活动</option><option value="entry-act">市场渠道</option><option value="entry-lead">市场线索</option><option value="entry-cust">市场客户</option><option value="entry-rev">营业额</option><option value="entry-exp">品牌曝光</option><option value="channels">渠道管理</option><option value="region">区域看板</option></select></div><span class="data-change-count" id="data-change-count">0条</span><button class="toolbtn small" id="data-change-export" type="button">导出变更</button></div>
+      <div class="data-change-log" id="data-change-log"></div>
+    </div>
+  </div>
+</div>
+<div class="modal-mask" id="backup-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="backup-title">
+    <div class="hd"><span id="backup-title">备份回滚</span><span class="grow"></span><button class="toolbtn small" id="backup-close">关闭</button></div>
+    <div class="modal-body">
+      <div class="backup-tools">
+        <button class="btn small" id="backup-now">立即备份当前数据</button>
+        <button class="toolbtn small" id="backup-refresh">刷新列表</button>
+      </div>
+      <div class="backup-note">本地数据与备份存入本机数据库。每次保存、导入、重置、回滚前保留覆盖前数据；普通备份保留最新 20 个，星标检查点不自动清理。定时检查点每 15 分钟核对一次。</div>
+      <div class="backup-list" id="backup-list"></div>
+    </div>
+  </div>
+</div>
+<div class="modal-mask activity-customer-modal" id="activity-customers-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="activity-customers-title">
+    <div class="hd"><span id="activity-customers-title">关联签约客户</span><span class="grow"></span><button class="toolbtn small" id="activity-customers-close">关闭</button></div>
+    <div class="modal-body" id="activity-customers-body"></div>
+  </div>
+</div>
+
+<div class="modal-mask apple-report-modal" id="apple-report-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="apple-report-title">
+    <div class="hd"><span id="apple-report-title">AI 经营分析报告</span><span class="grow"></span><button class="toolbtn small" id="apple-report-rerun" type="button">重新生成</button><button class="toolbtn small" id="apple-report-close" type="button">关闭</button></div>
+    <div class="modal-body"><div class="apple-report-meta" id="apple-report-meta"></div><div class="apple-report-body" id="apple-report-body"></div></div>
+  </div>
+</div>
+
+<div class="modal-mask methodology-modal" id="methodology-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="methodology-title">
+    <div class="hd"><span id="methodology-title">数据口径说明</span><span class="grow"></span><button class="toolbtn small" id="methodology-close" type="button">关闭</button></div>
+    <div class="modal-body methodology-body">
+      <p class="methodology-intro">口径仅用于解释看板数字如何归集，不会修改原始数据。</p>
+      <div class="methodology-list">
+        <details><summary><span>数据来源</span><small>文件与异常标签</small></summary><div><p>当前主数据源：<strong id="source-file">-</strong>。</p><p>未匹配的历史渠道标签保留在 <code>meta.unmatched_tags</code>，便于后续核对，不强行归类。</p></div></details>
+        <details><summary><span>时间归属</span><small>活动、线索、收入与广告日报</small></summary><div><p>营业额按营业额明细的月份进入对应时间窗；历史活动 GMV 仅作迁移参考。</p><p>活动手填汇总按活动发生时间计入，逐条线索按线索日期计入；广告投放实际消耗按关联日报日期计入，不使用项目预算替代实际成本。</p></div></details>
+        <details><summary><span>线索与转化</span><small>防重与统计模式</small></summary><div><p>默认使用“自动防重”：手填汇总与逐条明细取较大值。</p><p>单个活动也可切换为仅手填、仅明细或两者相加；有效线索和商机使用相同逻辑。</p></div></details>
+        <details><summary><span>客户与收入</span><small>新客户与老客户</small></summary><div><p>新客户收入：签约年份与收入年份一致的营业额。</p><p>老客户收入：更早签约，或签约年份未知的客户，在当前收入月份产生的营业额。</p></div></details>
+        <details><summary><span>渠道层级</span><small>一级至四级</small></summary><div><p>一级是经营分类，二级是渠道类别，三级承载具体展会、峰会、官网询盘、GEO 询盘等来源，四级用于继续细分触点。</p><p>滚动渠道由渠道页设置，上级设为滚动后下级自动继承，并额外显示累计线索与最新线索日期。</p></div></details>
+        <details><summary><span>归因规则</span><small>主来源、均分与全额</small></summary><div><p>默认为主来源归因：客户收入计入第一条三级来源；没有三级来源时，计入客户的二级渠道。</p><p>均分和全额模式只用于复盘多触点贡献，切换后各处看板使用同一口径。</p></div></details>
+        <details><summary><span>成本指标</span><small>CPL 与 ROI</small></summary><div><p><strong>总投入</strong> = 展会 + 差旅 + 人力 + 已归属广告日报实际消耗。</p><p><strong>CPL</strong> = 当前选中的成本 ÷ 线索量；“广告投放”单项来自日报 spend。</p><p><strong>ROI</strong> = 归因收入 ÷ 总投入 − 1。如果总投入为 0，不显示误导性 ROI。项目预算只用于预算进度与预警。</p><p>无法关联有效项目或渠道的广告日报会保留为数据质量告警，不会被静默归入其他渠道。</p></div></details>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask event-modal" id="event-detail-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="event-detail-title"><div class="hd"><span id="event-detail-title">活动档案</span><span class="grow"></span><button class="event-star-btn event-detail-star" id="event-detail-star" type="button" aria-label="设为星标活动" aria-pressed="false" title="设为星标活动">☆</button><button class="toolbtn small event-detail-ai-complete" id="event-detail-ai-complete" type="button">AI补齐资料</button><button class="toolbtn small" id="event-detail-edit">编辑</button><button class="toolbtn danger small" id="event-detail-delete" type="button">删除</button><button class="toolbtn small" id="event-detail-close">关闭</button></div><div class="modal-body" id="event-detail-body"></div></div></div>
+<div class="event-ai-backdrop" id="event-ai-backdrop"></div>
+<aside class="event-ai-drawer" id="event-ai-drawer" aria-label="AI配置中心">
+  <div class="event-ai-drawer-head"><div><h2>AI 配置中心</h2><p id="event-ai-config-context">按业务板块独立配置</p></div><span class="grow"></span><button class="toolbtn small" id="event-ai-config-close" aria-label="关闭配置">关闭</button></div>
+  <div class="event-ai-drawer-body">
+    <div class="event-ai-scope-tabs" id="event-ai-scope-tabs" role="tablist" aria-label="AI配置板块">
+      <button type="button" data-ai-config-scope="connection" role="tab">基础连接</button>
+      <button type="button" data-ai-config-scope="dashboard" role="tab">首页分析</button>
+      <button type="button" data-ai-config-scope="exposure" role="tab">品牌曝光</button>
+      <button type="button" data-ai-config-scope="event" role="tab">活动库</button>
+      <button type="button" data-ai-config-scope="promotion" role="tab">渠道宣发</button>
+      <button type="button" data-ai-config-scope="workbench" role="tab">AI控制台</button>
+    </div>
+    <div class="event-ai-module-summary" aria-label="AI板块配置状态">
+      <button type="button" data-ai-config-jump="dashboard"><span class="event-ai-module-icon dashboard"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i></span><span><b>首页经营分析</b><small id="event-ai-dashboard-ready">待配置</small></span></button>
+      <button type="button" data-ai-config-jump="exposure"><span class="event-ai-module-icon exposure"><i data-lucide="sparkles" aria-hidden="true"></i></span><span><b>品牌曝光分析</b><small id="event-ai-exposure-ready">待配置</small></span></button>
+      <button type="button" data-ai-config-jump="event"><span class="event-ai-module-icon event"><i data-lucide="calendar-search" aria-hidden="true"></i></span><span><b>市场活动库</b><small id="event-ai-event-ready">待配置</small></span></button>
+      <button type="button" data-ai-config-jump="workbench"><span class="event-ai-module-icon workbench"><i data-lucide="square-terminal" aria-hidden="true"></i></span><span><b>AI智能导入</b><small id="event-ai-workbench-ready">待配置</small></span></button>
+    </div>
+    <button class="event-ai-promotion-shortcut" type="button" data-ai-config-jump="promotion"><span><b>渠道宣发总结</b><small id="event-ai-promotion-ready">待配置</small></span></button>
+    <section class="event-ai-scope-pane" data-ai-config-pane="connection" role="tabpanel">
+      <div class="event-ai-panel"><h3>共用连接</h3><p>主、备用服务独立保存和验证；各业务板块分别选择主模型与备用模型，主连接失败后自动切换。</p></div>
+      <div class="fld"><label>AI协议</label><select id="event-ai-protocol"><option value="chat">OpenAI兼容 · Chat Completions</option></select></div>
+      <div class="event-ai-connection-group" aria-labelledby="event-ai-primary-title">
+        <div class="event-ai-connection-head"><div><b id="event-ai-primary-title">主连接</b><span>正常情况下优先调用</span></div><span class="event-ai-connection-state" id="event-ai-primary-state">未验证</span></div>
+        <div class="fld"><div class="event-ai-url-label"><label for="event-ai-base-url">主 API URL</label><button class="toolbtn small event-ai-proxy-reset" id="event-ai-proxy-reset" type="button">恢复默认代理</button></div><input type="text" inputmode="url" id="event-ai-base-url" placeholder="/api/opencode/v1" aria-describedby="event-ai-base-url-hint"><span class="hint event-ai-url-hint" id="event-ai-base-url-hint">默认使用同源代理；也可填写其他 OpenAI 兼容地址。</span></div>
+        <div class="fld"><label>主 API Key</label><div class="event-ai-keyrow"><input type="password" id="event-ai-key" autocomplete="off" placeholder="仅保存在当前浏览器"><button class="toolbtn" id="event-ai-key-toggle" type="button">显示</button></div></div>
+        <button class="toolbtn event-ai-verify" id="event-ai-refresh" type="button">验证主连接并读取模型</button>
+      </div>
+      <div class="event-ai-connection-group fallback" aria-labelledby="event-ai-fallback-title">
+        <div class="event-ai-connection-head"><div><b id="event-ai-fallback-title">备用连接</b><span>主连接失败时自动接管</span></div><span class="event-ai-connection-state" id="event-ai-fallback-state">未配置</span></div>
+        <div class="fld"><label>备用 API URL</label><input type="url" id="event-ai-fallback-url" placeholder="https://backup.example.com/v1" aria-describedby="event-ai-fallback-hint"><span class="hint" id="event-ai-fallback-hint">OpenCode Go 地址自动使用独立代理，需填写 Go 自己的 API Key；其他地址仍需支持跨域。</span></div>
+        <div class="fld"><label>备用 API Key</label><div class="event-ai-keyrow"><input type="password" id="event-ai-fallback-key" autocomplete="off" placeholder="使用备用服务自己的密钥"><button class="toolbtn" id="event-ai-fallback-key-toggle" type="button">显示</button></div></div>
+        <button class="toolbtn event-ai-verify" id="event-ai-fallback-refresh" type="button">验证备用连接并读取模型</button>
+      </div>
+      <label class="event-ai-remember" id="event-ai-remember-row"><input type="checkbox" id="event-ai-remember">记住API Key（仅建议个人设备使用）</label>
+      <div class="event-ai-status" id="event-ai-status">尚未检测文字模型</div>
+      <div class="event-ai-model-catalog" id="event-ai-model-catalog" hidden><div class="event-ai-model-catalog-head"><b id="event-ai-model-count">可用文字模型</b><span id="event-ai-model-verified">尚未验证</span></div><div class="event-ai-model-chips" id="event-ai-model-chips"></div><div class="event-ai-model-auto" id="event-ai-model-auto"></div></div>
+    </section>
+    <section class="event-ai-scope-pane" data-ai-config-pane="dashboard" role="tabpanel">
+      <div class="event-ai-panel"><h3>首页 · AI经营分析</h3><p>仅发送当前时间范围、渠道范围和汇总指标，不发送客户、联系人或线索明细。</p></div>
+      <div class="fld"><label>主模型</label><select id="event-ai-dashboard-model"><option value="">请先读取模型</option></select></div>
+      <div class="fld"><label>备用模型</label><select id="event-ai-dashboard-fallback-model"><option value="">不设置备用模型</option></select><span class="event-ai-failover-hint">主模型不可用时自动切换；分析报告会显示实际使用的模型。</span></div>
+      <div class="fld"><label>分析深度</label><select id="event-ai-dashboard-depth"><option value="brief">简洁 · 关键结论</option><option value="standard">标准 · 指标与行动</option><option value="deep">深入 · 完整经营报告</option></select></div>
+      <div class="fld"><label>分析重点</label><textarea id="event-ai-dashboard-focus" rows="4" placeholder="例如：重点分析渠道贡献、转化漏斗、ROI与下一步动作"></textarea><span class="hint">该内容会加入首页AI分析规则，可按管理层关注重点调整。</span></div>
+    </section>
+    <section class="event-ai-scope-pane" data-ai-config-pane="exposure" role="tabpanel">
+      <div class="event-ai-panel"><h3>品牌曝光 · 月度经营分析</h3><p>用于“AI实时分析”，仅发送月份、岗位、平台及汇总指标，不发送客户、联系人或业务明细。</p></div>
+      <div class="fld"><label>主模型</label><select id="event-ai-exposure-model"><option value="">请先读取模型</option></select></div>
+      <div class="fld"><label>备用模型</label><select id="event-ai-exposure-fallback-model"><option value="">不设置备用模型</option></select><span class="event-ai-failover-hint">主模型不可用时自动切换，最近分析会记录实际使用的模型。</span></div>
+      <div class="fld"><label>分析深度</label><select id="event-ai-exposure-depth"><option value="brief">简洁 · 核心异常与动作</option><option value="standard">标准 · 岗位、平台与行动</option><option value="deep">深入 · 完整月度经营复盘</option></select></div>
+      <div class="fld"><label>分析重点</label><textarea id="event-ai-exposure-focus" rows="4" placeholder="例如：重点分析岗位贡献、平台效率、环比和下月动作"></textarea><span class="hint">该内容会加入品牌曝光AI提示词；禁止编造数字、混淆曝光与业务结果等规则始终生效。</span></div>
+    </section>
+    <section class="event-ai-scope-pane" data-ai-config-pane="promotion" role="tabpanel">
+      <div class="event-ai-panel"><h3>渠道宣发 AI 总结</h3><p>共用主/备用连接；独立选择模型与默认提示词。只分析所选项目或渠道的汇总和执行反馈，不发送客户联系方式，不自动修改经营数据。</p></div>
+      <div class="fld"><label>主模型</label><select id="event-ai-promotion-model"></select></div>
+      <div class="fld"><label>备用模型</label><select id="event-ai-promotion-fallback-model"></select></div>
+      <div class="fld"><label>总结深度</label><select id="event-ai-promotion-depth"><option value="brief">简洁 · 核心结论</option><option value="standard">标准 · 结果与下一步</option><option value="deep">详细 · 复盘与改进</option></select></div>
+      <div class="fld"><label>宣发项目默认提示词</label><textarea id="event-ai-promotion-project-prompt" rows="6" maxlength="4000"></textarea></div>
+      <div class="fld"><label>单一渠道默认提示词</label><textarea id="event-ai-promotion-channel-prompt" rows="6" maxlength="4000"></textarea></div>
+      <button type="button" class="toolbtn" id="event-ai-promotion-reset-prompts">恢复两份默认提示词</button><p class="hint">真实性、数据口径、隐私和结构化输出规则固定生效；提示词仅调整分析重点。</p>
+    </section>
+    <section class="event-ai-scope-pane" data-ai-config-pane="event" role="tabpanel">
+      <div class="event-ai-panel"><h3>活动库 · 解析与搜索</h3><p>用于网址、PDF、图片和正文解析，以及按活动名称联网搜索、补齐缺失字段。</p></div>
+      <div class="fld"><label>主模型</label><select id="event-ai-model"><option value="">请先读取模型</option></select></div>
+      <div class="fld"><label>备用模型</label><select id="event-ai-fallback-model"><option value="">不设置备用模型</option></select><span class="event-ai-failover-hint">解析或搜索失败时自动切换；结果页会显示实际使用的模型。</span></div>
+      <div class="fld"><label>AI搜索方式</label><select id="event-ai-search-mode"><option value="responses">Responses API · Web Search</option><option value="chat">模型内置联网 · Chat Completions</option></select><span class="hint">推荐Responses Web Search；普通聊天模型没有联网能力。</span></div>
+    </section>
+    <section class="event-ai-scope-pane" data-ai-config-pane="workbench" role="tabpanel">
+      <div class="event-ai-panel"><h3>AI控制台 · 智能导入</h3><p>统一处理市场活动、市场线索、营业额和品牌曝光资料；所有识别结果必须经过校对后才能入库。</p></div>
+      <div class="fld"><label>主模型</label><select id="event-ai-workbench-model"><option value="">请先读取模型</option></select></div>
+      <div class="fld"><label>备用模型</label><select id="event-ai-workbench-fallback-model"><option value="">不设置备用模型</option></select><span class="event-ai-failover-hint">表格结构识别、图片或扫描PDF解析失败时自动切换。</span></div>
+      <div class="fld"><label>识别深度</label><select id="event-ai-workbench-depth"><option value="fast">快速 · 标准表格优先</option><option value="standard">标准 · 结构与内容校验</option><option value="deep">深入 · 复杂资料逐项核对</option></select></div>
+      <div class="fld"><label>低置信度阈值</label><select id="event-ai-workbench-threshold"><option value="0.6">60% · 较宽松</option><option value="0.72">72% · 推荐</option><option value="0.85">85% · 严格校对</option></select><span class="hint">低于阈值的记录必须人工确认；该设置不改变必填字段和重复记录校验。</span></div>
+    </section>
+    <div id="event-ai-cloud-tools" hidden><button class="toolbtn small" id="event-ai-cloud-retry" type="button">重新读取云端配置</button><button class="toolbtn small" id="event-ai-migrate" type="button" hidden>载入本机旧配置</button></div>
+    <div class="event-ai-drawer-actions"><button class="toolbtn" id="event-ai-save" type="button">保存配置</button><button class="btn" id="event-ai-done" type="button">完成</button></div>
+    <div class="event-ai-security" id="event-ai-security">主、备用 API Key 和各板块 AI 参数仅保存在当前浏览器；未勾选“记住”时，关闭会话后自动清除。</div>
+  </div>
+</aside>
+
+<div class="modal-mask event-import-modal" id="event-import-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="event-import-title">
+    <div class="hd"><span id="event-import-title">智能导入活动</span><span class="grow"></span><button class="toolbtn small" id="event-import-config">AI配置</button><button class="toolbtn small" id="event-import-close">关闭</button></div>
+    <div class="modal-body">
+      <div class="event-import-source-tabs" id="event-import-source-tabs"><button class="active" data-event-import-source="url">活动网址</button><button data-event-import-source="file">上传内容</button><button data-event-import-source="text">粘贴活动介绍</button><button data-event-import-source="search">AI搜索</button></div>
+      <div class="event-import-source-pane active" data-event-import-pane="url"><div class="event-import-inputrow event-url-inputrow"><input type="url" id="event-import-url" placeholder="粘贴活动官网、详情页或飞书多维表格链接"><button class="toolbtn" id="event-import-read-url" type="button">直接读取</button><button class="toolbtn" id="event-import-search-url" type="button">AI搜索网址</button></div><div class="event-feishu-detect" id="event-feishu-detect"><div class="event-feishu-mark">飞</div><div class="event-feishu-copy"><b>已识别飞书多维表格 <span>BASE</span></b><p id="event-feishu-meta">等待解析数据表参数</p></div><span class="event-feishu-state" id="event-feishu-state">检查连接</span></div><div class="event-url-route"><div><b>1. 直接读取</b><span>普通活动网页或已授权的飞书多维表格</span></div><div><b>2. AI联网检索</b><span>公开网页遇到跨域或动态页面时自动切换</span></div><div><b>3. 上传内容或正文</b><span>登录页、微信文章和扫描资料最稳妥</span></div></div><div class="event-url-fallback" id="event-url-fallback"><div class="event-url-fallback-copy"><b>浏览器未能直接读取该网址</b><span id="event-url-fallback-reason">可改用AI联网检索或提供原始资料。</span></div><div class="event-url-fallback-actions"><button class="toolbtn small" type="button" data-event-url-fallback="search">改用AI搜索</button><button class="toolbtn small" type="button" data-event-url-fallback="text">粘贴正文</button><button class="toolbtn small" type="button" data-event-url-fallback="file">上传内容</button></div></div></div>
+      <div class="event-import-source-pane" data-event-import-pane="file"><div class="event-import-drop" id="event-import-drop" role="group" tabindex="0" aria-labelledby="event-import-drop-title" aria-describedby="event-import-drop-help event-import-file-status"><b id="event-import-drop-title">选择、拖入或直接粘贴活动资料</b><div class="hint" id="event-import-drop-help" style="margin:6px 0 0">单个活动：PDF、JPG、PNG、WebP；批量活动：Excel、CSV。支持不规范表头、说明行和空行。</div><div class="event-import-paste-target" id="event-import-paste-target" contenteditable="true" role="textbox" tabindex="0" spellcheck="false" aria-label="粘贴活动图片或PDF" data-placeholder="点击这里后按 Command + V，或右键粘贴图片 / PDF"></div><input type="file" id="event-import-file" aria-label="选择活动资料文件" accept="application/pdf,image/jpeg,image/png,image/webp,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.pdf,.jpg,.jpeg,.png,.webp,.csv,.xlsx"><div class="event-import-file-status" id="event-import-file-status" role="status" aria-live="polite">尚未选择或粘贴文件</div><label class="event-table-option"><input type="checkbox" id="event-import-table-ai" checked><span><b>使用AI智能整理表格</b>自动寻找真正表头、筛除无效内容、匹配活动字段并整理为多条活动；导入前仍需人工确认。</span></label></div></div>
+      <div class="event-import-source-pane" data-event-import-pane="text"><div class="fld"><label>活动介绍正文</label><textarea id="event-import-text" style="min-height:150px" placeholder="粘贴活动通知、日程或活动手册文字"></textarea></div></div>
+      <div class="event-import-source-pane" data-event-import-pane="search"><div class="fld"><label>活动名称或搜索关键词</label><input id="event-search-query" placeholder="如 2026深圳物博会"></div><div class="hint" style="margin-top:6px">AI会联网检索活动官网、主办方和公开资料；没有来源链接的结果不会带入表单。</div></div>
+      <div class="event-import-progress"><div class="event-import-step" data-import-step="1"><b>1. 读取资料</b>网页、AI搜索、上传内容或正文</div><div class="event-import-step" data-import-step="2"><b>2. AI结构化</b>提取活动字段</div><div class="event-import-step" data-import-step="3"><b>3. 人工确认</b>带入活动表单</div></div>
+      <div class="event-import-meter" id="event-import-meter"><div class="event-import-meter-head"><b id="event-import-meter-stage">准备解析</b><span id="event-import-meter-detail">等待开始</span><span class="event-import-meter-percent" id="event-import-meter-percent">0%</span></div><div class="event-import-meter-track"><div class="event-import-meter-bar" id="event-import-meter-bar"></div></div><div class="event-import-meter-foot"><span id="event-import-meter-elapsed">已用时 0秒</span><span class="event-import-meter-eta" id="event-import-meter-eta">预计剩余 --</span></div></div>
+      <div class="event-import-message" id="event-import-message">选择资料来源后开始解析。</div>
+      <div class="event-import-preview" id="event-import-preview"><div class="event-import-original"><div class="event-import-preview-head">原始资料 <span class="pill" id="event-import-source-label"></span></div><img class="event-import-image-preview" id="event-import-image-preview" alt="活动资料预览" width="720" height="405" loading="lazy"><pre id="event-import-original"></pre></div><div class="event-import-result"><div class="event-import-preview-head">AI提取结果 <span class="grow"></span><span class="pill" id="event-import-field-count"></span></div><div class="event-import-fields" id="event-import-fields"></div></div></div>
+      <div class="event-batch-preview" id="event-batch-preview"><div class="event-import-preview-head">批量活动导入预览 <span class="grow"></span><span class="pill" id="event-batch-file"></span></div><div class="event-batch-summary" id="event-batch-summary"></div><div class="event-batch-table"><table><thead><tr><th>处理</th><th>活动名称</th><th>日期</th><th>城市/平台</th><th>主办方</th><th>来源行</th><th>提示</th></tr></thead><tbody id="event-batch-rows"></tbody></table></div></div>
+      <div class="event-import-duplicate" id="event-import-duplicate"></div>
+      <div class="event-import-sources" id="event-import-sources"></div>
+      <div class="event-import-actions"><button class="toolbtn" id="event-import-reset" type="button">重新解析</button><button class="btn" id="event-import-analyze" type="button">开始AI解析</button><button class="btn" id="event-import-apply" type="button" style="display:none">带入活动表单</button></div>
+    </div>
+  </div>
+</div>
+<div class="modal-mask event-editor-modal" id="event-editor-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="event-editor-title"><div class="hd"><span id="event-editor-title">新增活动</span><span class="grow"></span><button class="toolbtn small" id="event-editor-close" type="button">关闭</button></div><div class="modal-body">
+<div class="formgrid event-editor-form">
+<div class="event-editor-step first"><span class="event-editor-step-index">01</span><h3>基础资料</h3><p>记录活动名称、时间、主办方、举办地点与公开来源。</p></div>
+<div class="fld"><label>活动名称 <span class="event-required-mark">*</span></label><input id="ev-name" autocomplete="off"></div><div class="fld"><label>活动品牌/系列</label><input id="ev-brand"></div><div class="fld"><label>开始日期 <span class="event-required-mark">*</span></label><input type="date" id="ev-start"></div><div class="fld"><label>结束日期</label><input type="date" id="ev-end"></div><div class="fld"><label>报名截止</label><input type="date" id="ev-deadline"></div><div class="fld"><label>活动类型</label><select id="ev-type"><option>展会</option><option>峰会</option><option>沙龙</option><option>论坛</option><option>发布会</option><option>会议</option><option>宴会</option><option>直播</option><option>对接会</option><option>联合营销</option><option>其他</option></select></div><div class="fld"><label>活动形式</label><select id="ev-format"><option>线下</option><option>线上</option><option>线上线下结合</option></select></div><div class="fld"><label>届数</label><input id="ev-edition"></div><div class="fld"><label>举办周期</label><input id="ev-cycle"></div>
+<div class="fld"><label>主办方</label><input id="ev-organizer"></div><div class="fld"><label>承办/协办单位</label><input id="ev-coorganizer"></div><div class="fld"><label>负责人</label><input id="ev-owner"></div><div class="fld"><label>举办国家/地区</label><input id="ev-country" placeholder="如 中国"></div><div class="fld"><label>举办省份/州</label><input id="ev-province" placeholder="如 广东"></div><div class="fld"><label>城市/平台</label><input id="ev-city"></div><div class="fld"><label>举办区/县</label><input id="ev-district" placeholder="如 福田区"></div><div class="fld"><label>场馆/地址</label><input id="ev-venue"></div><div class="fld"><label>官方网站</label><input type="url" id="ev-website"></div><div class="fld"><label>报名链接</label><input type="url" id="ev-register-url"></div><div class="fld"><label>信息来源</label><input id="ev-source"></div>
+
+<div class="event-editor-step"><span class="event-editor-step-index">02</span><h3>评估与决策</h3><p>根据活动价值完成内部判断，评分用于后续筛选和优先级排序。</p></div>
+<div class="fld"><label>内部状态</label><select id="ev-status"><option>已收集</option><option>待评估</option><option>建议参与</option><option>待审批</option><option>已立项</option><option>已报名</option><option>筹备中</option><option>执行中</option><option>待复盘</option><option>已完成</option><option>不参与</option><option>已取消</option></select></div><div class="fld"><label>推荐等级</label><select id="ev-grade"><option value="">未评级</option><option>S</option><option>A</option><option>B</option><option>C</option></select></div><div class="fld"><label>推荐结论</label><select id="ev-recommend"><option value="">待判断</option><option>建议参展</option><option>建议参会</option><option>建议合作</option><option>持续观察</option><option>不建议参与</option></select></div>
+<div class="fld"><label>客户匹配度（0-100）</label><input type="number" min="0" max="100" id="ev-score-match"></div><div class="fld"><label>获客潜力（0-100）</label><input type="number" min="0" max="100" id="ev-score-lead"></div><div class="fld"><label>品牌价值（0-100）</label><input type="number" min="0" max="100" id="ev-score-brand"></div><div class="fld"><label>合作资源（0-100）</label><input type="number" min="0" max="100" id="ev-score-resource"></div><div class="fld"><label>成本合理性（0-100）</label><input type="number" min="0" max="100" id="ev-score-cost"></div>
+
+<div class="event-editor-step"><span class="event-editor-step-index">03</span><h3>规模与参与目标</h3><p>确认活动规模、我方参与方式、预算和线索转化目标。</p></div>
+<div class="fld event-participation-field" id="ev-participation-field"><label>我方参与方式 <span class="event-required-mark" id="ev-participation-required" hidden>*</span></label><select id="ev-participation" aria-describedby="ev-participation-hint"><option value="">请选择参与方式</option><option>不参与</option><option>参会</option><option>办展</option><option>赞助</option><option>线索收集</option><option>合展</option><option>线上</option></select><span class="event-field-hint" id="ev-participation-hint" aria-live="polite">已收集阶段可暂不选择</span></div><div class="fld"><label>预估费用</label><input type="number" min="0" id="ev-budget"></div><div class="fld"><label>目标线索</label><input type="number" min="0" id="ev-target-leads"></div><div class="fld"><label>目标签约</label><input type="number" min="0" id="ev-target-signed"></div><div class="fld"><label>预计展览面积（㎡）</label><input type="number" min="0" id="ev-area"></div><div class="fld"><label>预计/实际展商数</label><input type="number" min="0" id="ev-exhibitors"></div><div class="fld"><label>预计/实际观众数</label><input type="number" min="0" id="ev-visitors"></div><div class="fld"><label>专业观众占比（%）</label><input type="number" min="0" max="100" id="ev-professional"></div><div class="fld"><label>覆盖国家/地区</label><input type="number" min="0" id="ev-countries"></div><div class="fld full"><label>目标行业</label><input id="ev-industries"></div><div class="fld full"><label>目标观众/客户</label><input id="ev-audience"></div>
+
+<div class="event-editor-step"><span class="event-editor-step-index">04</span><h3>补充资料</h3><p>补充活动介绍、数据来源、下一步动作、资料附件和执行渠道。</p></div>
+<div class="fld full"><label>活动简介</label><textarea id="ev-description"></textarea></div><div class="fld full"><label>规模数据来源</label><input id="ev-scale-source"></div><div class="fld full"><label>下一步动作</label><input id="ev-next-action"></div><div class="fld full"><label>资料链接</label><textarea id="ev-attachments" placeholder="每行一条资料名称或网址"></textarea></div>
+<div class="fld full"><label>复盘附件</label><div class="event-file-drop" id="ev-file-drop" tabindex="0" role="button" aria-label="选择或拖入复盘附件"><div class="event-file-drop-copy"><b>选择或拖入复盘资料</b><span>支持 PDF、JPG、PNG、WebP、DOCX、XLSX、CSV、ZIP；单个最大 3MB，本地合计 3MB，云端合计 8MB。</span></div><button class="toolbtn small" id="ev-file-choose" type="button">选择文件</button><input type="file" id="ev-file-input" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.csv,.zip,application/pdf,image/jpeg,image/png,image/webp,text/csv,application/zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div class="event-file-status" id="ev-file-status" role="status" aria-live="polite">尚未上传附件</div></div><div class="event-file-list" id="ev-file-list"></div></div>
+<div class="fld full"><label>关联市场渠道</label><div class="event-channel-picker" id="ev-channel-picker"><div class="event-channel-picker-grid"><div class="fld"><label>一级渠道</label><select id="ev-channel-tier1"><option value="">请选择一级渠道</option></select></div><div class="fld"><label>二级渠道</label><select id="ev-channel-tier2" disabled><option value="">请先选择一级渠道</option></select></div><div class="fld"><label>三级渠道</label><select id="ev-channel-tier3" disabled><option value="">请先选择二级渠道</option></select></div><div class="fld"><label>四级渠道</label><select id="ev-channel-tier4" disabled><option value="">请先选择三级渠道</option></select></div><div class="event-channel-actions"><button class="btn small" type="button" id="ev-channel-add" disabled>添加关联</button><button class="toolbtn small" type="button" id="ev-channel-create" disabled>新建活动渠道</button></div></div><div class="event-channel-create-note">未来活动可直接建立三级市场渠道；只有保存活动后才会同步到市场渠道页面。</div><div class="event-channel-selected" id="ev-channel-checks"></div></div><span class="hint">按一级、二级选择归属；可关联已有三级/四级渠道，也可用当前活动名称新建三级渠道。第一条关联默认为主执行渠道。</span></div>
+
+<div class="event-editor-step"><span class="event-editor-step-index">05</span><h3>执行记录</h3><p>维护筹备任务、活动日程、历届效果和本届复盘。</p></div>
+<div class="fld full"><label>执行复盘</label><textarea id="ev-review" placeholder="执行结论、线索质量和下次优化"></textarea></div>
+</div>
+<div class="event-editor-section"><h3>筹备任务</h3><button class="toolbtn small" id="ev-add-task" type="button">新增任务</button><div class="scroll"><table class="event-row-editor" id="ev-task-editor"></table></div></div><div class="event-editor-section"><h3>活动日程</h3><button class="toolbtn small" id="ev-add-schedule" type="button">新增日程</button><div class="scroll"><table class="event-row-editor" id="ev-schedule-editor"></table></div></div><div class="event-editor-section"><h3>历届规模与我方效果</h3><button class="toolbtn small" id="ev-add-history" type="button">新增届次</button><div class="scroll"><table class="event-row-editor" id="ev-history-editor"></table></div></div><div class="formactions"><button class="btn" id="event-save" type="button">保存活动</button><button class="btn ghost" id="event-cancel" type="button">取消</button></div></div></div></div>
+
+<nav id="ui-group-nav" aria-label="业务分组">
+  <button type="button" data-ui-group="analysis" aria-label="经营分析"><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i><span>经营分析</span></button>
+  <button type="button" data-ui-group="execution" aria-label="市场执行"><i data-lucide="megaphone" aria-hidden="true"></i><span>市场执行</span></button>
+  <button type="button" data-ui-group="conversion" aria-label="客户转化"><i data-lucide="users-round" aria-hidden="true"></i><span>客户转化</span></button>
+  <button type="button" data-ui-group="management" aria-label="基础管理"><i data-lucide="settings-2" aria-hidden="true"></i><span>基础管理</span></button>
+</nav>
+<div id="ui-undo" class="ui-undo" hidden><span id="ui-undo-message" role="status" aria-live="polite"></span><button id="ui-undo-apply" class="toolbtn" type="button">撤销</button><button id="ui-undo-dismiss" class="toolbtn" type="button" aria-label="关闭撤销提示">×</button></div>
+<div id="ui-shortcuts-modal" class="modal-mask"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ui-shortcuts-title" style="max-width:540px"><div class="hd"><b id="ui-shortcuts-title">快捷键与全局工具</b><span class="grow"></span><button class="toolbtn" id="ui-shortcuts-close" type="button">关闭</button></div><div class="ui-shortcuts"><span>搜索看板</span><kbd>⌘ / Ctrl K</kbd><span>搜索当前列表</span><kbd>/</kbd><span>切换业务分组</span><kbd>Alt 1–4</kbd><span>录入当前页面</span><kbd>Alt N</kbd><span>撤销最近支持的操作</span><kbd>⌘ / Ctrl Z</kbd><span>打开快捷键帮助</span><kbd>?</kbd><p>输入文字时保留原生编辑快捷键；删除撤销有效期为 30 秒。重置数据、外部提交和权限操作不提供一键撤销。</p><button class="toolbtn" id="ui-mobile-ai" type="button">AI 控制台</button><button class="toolbtn" id="ui-mobile-settings" type="button">设置与备份</button></div></div></div>
+
+<script src="./dashboard-seed.js"></script>
+<script src="./collaboration-core.js"></script>
+<script src="./cloud-storage.js"></script>
+<script src="./metrics-core.js"></script>
+<script src="./data-runtime.js"></script>
+<script src="./business-core.js"></script>
+<script src="./diagnostics.js"></script>
+<link rel="stylesheet" href="./styles/components/data-recovery.css">
+<script src="./system-health.js"></script>
+<script src="./ad-campaign-monitor.js"></script>
+<script src="./exposure-operations.js"></script>
+<script src="./design-request-seed.js"></script>
+<script src="./design-requests.js"></script>
+<script src="./action-center.js"></script>
+<script src="./project-management.js"></script>
+<script src="./funnel-drilldown.js"></script>
+<script src="./performance-targets.js"></script>
+<script src="./performance-reviews.js"></script>
+<script src="./executive-report.js"></script>
+<script src="./resource-loader.js"></script>
+<script src="./channel-promotion.js"></script>
+<script src="./table-workspaces.js"></script>
+<script src="./channel-management.js"></script>
+<script src="./backup-storage.js"></script>
+<script src="./dashboard-app.js"></script>
+<script src="./operating-overview.js"></script>
+<script src="./vendor/lucide.min.js"></script>
+<script src="./event-reminder.js"></script>
+<script src="./apple-ui.js"></script>
+<script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;function paint(){var d=document.documentElement.dataset.theme==='dark',m=document.querySelector('meta[name="theme-color"]');b.innerHTML='<span class="apple-nav-icon"><i data-lucide="'+(d?'sun':'moon')+'" aria-hidden="true"></i></span>';b.setAttribute('aria-label',d?'切换浅色模式':'切换深色模式');if(m)m.content=d?'#101722':'#f5f7fa';if(window.lucide&&lucide.createIcons)lucide.createIcons();}b.addEventListener('click',function(){var t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('dashboard-theme',t);}catch(e){}paint();});paint();})();</script>
+<script src="./event-ai-import.js"></script>
+<script src="./ai-import.js"></script>
+<script src="./module-workspaces.js"></script>
+
+<!-- 最近查看面板 -->
+<div class="recent-views-panel" id="recent-views-panel">
+  <div class="recent-views-header">最近查看</div>
+  <div class="recent-views-list" id="recent-views-list"></div>
+</div>
+
+<script src="./event-channel-picker.js"></script>
+<script src="./lifecycle.js"></script>
+<script src="./workspace-design.js"></script>
+<script src="./lead-list-workspace.js"></script>
+<script src="./data-list-workspace.js"></script>
+<script src="./metric-fit.js"></script>
+</body>
+</html>

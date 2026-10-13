@@ -1,0 +1,2 @@
+// Empty development fixture; original business data excluded.
+window.DASHBOARD_SEED={"meta": {"month_range": "2026-01~2026-12", "trailing_month": "2026-12", "generated_at": "2026-10-13", "source_file": "empty-development-fixture"}, "channels": {"tier1": [], "tier2": [], "tier4": []}, "activities": [], "customers": [], "revenues": [], "exposure_channels": [], "exposures": [], "leads": [], "events": [], "design_requests": []};

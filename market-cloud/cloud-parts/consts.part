@@ -1,0 +1,27 @@
+window.DASHBOARD_CLOUD = true;
+const CLOUD_TOKEN_KEY = 'marketing-dashboard-cloud-session-v1';
+const CLOUD_CONFIG_SOURCE = window.MARKET_SUPABASE_CONFIG || window.MARKET_CLOUD_CONFIG || {};
+const CLOUD_CONFIG = {
+  url: CLOUD_CONFIG_SOURCE.url || CLOUD_CONFIG_SOURCE.supabaseUrl || '',
+  anonKey: CLOUD_CONFIG_SOURCE.anonKey || CLOUD_CONFIG_SOURCE.supabaseAnonKey || ''
+};
+let cloudSession = null;
+let cloudAccess = {role:'viewer',display_name:'',permissions:['view'],source:'pending'};
+let cloudLastData = null;
+let cloudLastLocalData = null;
+let cloudLastUpdatedAt = null;
+let cloudSaveQueue = Promise.resolve();
+let cloudSavePending = 0;
+let cloudSaveConflict = false;
+let cloudRefreshPromise = null;
+let cloudAuthBound = false;
+let appBound = false;
+const CLOUD_ROLE_LABELS = {admin:'管理员',editor:'编辑',reviewer:'审核',viewer:'只读'};
+function cloudCan(permission){return !!cloudAccess?.permissions?.includes(permission);}
+window.DashboardAccess = {
+  isCloud:true,
+  can:cloudCan,
+  get role(){return cloudAccess?.role||'viewer';},
+  get label(){return CLOUD_ROLE_LABELS[cloudAccess?.role]||'只读';},
+  get source(){return cloudAccess?.source||'pending';}
+};

@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "check": "node dashboard/scripts/check.cjs",
+    "test": "node dashboard/qa/run-suite.cjs node",
+    "test:browser": "node dashboard/qa/run-suite.cjs browser",
+    "test:all": "node dashboard/qa/run-suite.cjs all",
+    "build": "zsh market-cloud/release.sh"
+  },
+  "dependencies": {
+    "playwright": "^1.61.1"
+  }
+}

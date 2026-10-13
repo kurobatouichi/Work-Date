@@ -1,0 +1,54 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const root=path.join(__dirname,'../..');
+const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
+(async()=>{
+  const seen=[];
+  const proxy=vm.createContext({Request,Response,Headers,URL,AbortSignal,fetch:async(url,options)=>{seen.push({url:String(url),options});return response({data:[{id:'test-model'}]});}});
+  vm.runInContext(fs.readFileSync(path.join(root,'market-cloud/functions/api/opencode/[[path]].js'),'utf8').replace('export async function','async function'),proxy);
+  const env={OPENCODE_UPSTREAM:'https://primary.test/v1',OPENCODE_API_KEY:'qa-primary-secret'};
+  const req=(suffix,headers={},method='GET')=>new Request('https://dashboard.test/api/opencode/'+suffix,{method,headers,...(method==='POST'?{body:'{"model":"test-model"}'}:{})});
+  let r=await proxy.onRequest({request:req('go/v1/models'),env});
+  assert.equal(r.status,401);assert.equal(seen.length,0,'Go cannot borrow primary server key');
+  for(const endpoint of ['models','chat/completions','messages','responses']){
+    r=await proxy.onRequest({request:req('go/v1/'+endpoint,{Authorization:'Bearer qa-go','x-opencode-session':'qa-session','Cookie':'private','X-Market-AI-Upstream':'https://untrusted.test'},endpoint==='models'?'GET':'POST'),env});
+    assert.equal(r.status,200);
+    const last=seen.at(-1);assert.equal(last.url,'https://opencode.ai/zen/go/v1/'+endpoint);
+    assert.equal(last.options.headers.get('authorization'),'Bearer qa-go');
+    assert.equal(last.options.headers.get('x-opencode-session'),'qa-session');
+    assert.equal(last.options.headers.get('user-agent'),'IMGLOBAL-Market-Dashboard/1.0');
+    assert.equal(last.options.headers.get('cookie'),null);assert.equal(last.options.headers.get('x-market-ai-upstream'),null);
+    assert.equal(last.options.redirect,'manual');
+  }
+  r=await proxy.onRequest({request:req('go/v1/unknown',{Authorization:'Bearer qa-go'}),env});assert.equal(r.status,404);assert.equal(seen.length,4);
+  await proxy.onRequest({request:req('v1/models',{Authorization:'Bearer qa-primary'}),env});
+  assert.equal(seen.at(-1).url,'https://primary.test/v1/models');assert.equal(seen.at(-1).options.headers.get('authorization'),'Bearer qa-primary');
+  proxy.fetch=async()=>response({error:{message:'Go usage limit reached'}},429);
+  r=await proxy.onRequest({request:req('go/v1/models',{Authorization:'Bearer qa-go'}),env});assert.equal(r.status,429);assert.match(await r.text(),/Go usage limit/);
+
+  const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){}},setAttribute(){}});return nodes.get(id);};
+  const storage=()=>{const data=new Map();return {getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};};
+  const frontend=vm.createContext({window:{location:{protocol:'https:',hostname:'dashboard.test'},MARKET_AI_PROXY_CONFIG:{enabled:true,baseUrl:'/api/opencode/v1'}},$,document:{},sessionStorage:storage(),localStorage:storage(),esc:String,AbortSignal,Response,setTimeout,clearTimeout});
+  vm.runInContext(fs.readFileSync(path.join(root,'dashboard/event-ai-import.js'),'utf8').replace('  bind();\n})();','  window.qa={requestJson,refreshConnection,populateConfig};\n})();'),frontend);
+  const api=frontend.window.qa,configApi=frontend.window.eventAiImportTest,calls=[];
+  frontend.fetch=async(url,options)=>{calls.push({url,options});if(url.startsWith('/api/opencode/v1/'))return response({error:{message:'primary unavailable'}},503);return response({data:[{id:'go-text'}],ok:true});};
+  const config={baseUrl:'/api/opencode/v1',apiKey:'qa-primary',eventModel:'primary-text',model:'primary-text',verifiedAt:'primary-ok',fallbackUrl:'https://opencode.ai/zen/go/v1',fallbackKey:'qa-go',fallbackModel:'go-text'};
+  configApi.writeConfig(config);api.populateConfig();await api.refreshConnection('fallback');
+  assert.equal($('event-ai-fallback-state').textContent,'已验证');assert.equal(calls[0].url,'/api/opencode/go/v1/models');assert.equal(calls[0].options.headers.Authorization,'Bearer qa-go');
+  assert.equal(configApi.readConfig('all').verifiedAt,'primary-ok');
+  calls.length=0;
+  const result=await configApi.requestModelJson(config,'/chat/completions',model=>({method:'POST',body:JSON.stringify({model})}));
+  assert.equal(result.ok,true);assert.equal(calls.length,2);assert.equal(calls[0].options.headers.Authorization,'Bearer qa-primary');
+  assert.equal(calls[1].url,'/api/opencode/go/v1/chat/completions');assert.equal(calls[1].options.headers.Authorization,'Bearer qa-go');
+  assert(calls[1].options.headers['x-opencode-session']);assert.equal(calls[1].options.headers['X-Market-AI-Upstream'],undefined);
+  frontend.window.location.protocol='file:';calls.length=0;
+  await api.requestJson(config.fallbackUrl,'/models',{routeApiKey:'qa-go'},{method:'GET'});
+  assert.equal(calls[0].url,'http://127.0.0.1:4173/api/opencode/go/v1/models');
+  frontend.window.location.protocol='https:';
+  frontend.fetch=async()=>new Response('<html>old deployment</html>',{status:200});await api.refreshConnection('fallback');
+  assert.match($('event-ai-status').textContent,/新版 _worker.js/);assert.equal(configApi.readConfig('all').verifiedAt,'primary-ok');
+  frontend.fetch=async()=>response({error:{message:'upstream fetch failed'}},502);await api.refreshConnection('fallback');assert.match($('event-ai-status').textContent,/HTTP 502.*upstream fetch failed/,'HTTP failure must not become a generic CORS message');
+  console.log('PASS: Go same-origin verification and failover, file transport, fixed destination, independent keys, session header, primary unchanged, errors and old deployments');
+})().catch(error=>{console.error(error);process.exitCode=1;});

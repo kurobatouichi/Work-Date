@@ -1,0 +1,172 @@
+/*
+ * Design System — Marketing Dashboard
+ * 统一的设计变量层，所有组件 CSS 都引用这个基础层
+ * 支持亮色/暗色模式，云端集成逻辑不变
+ */
+
+:root {
+  color-scheme: light;
+  
+  /* Primary Colors */
+  --c-primary: #0071e3;
+  --c-primary-bright: #0a84ff;
+  --c-primary-hover: #0077ed;
+  --c-primary-soft: #e8f2ff;
+  --c-primary-ring: rgba(0, 113, 227, .28);
+  
+  /* Status Colors */
+  --c-good: #18864b;
+  --c-good-soft: #eaf7ef;
+  --c-good-ink: #13733f;
+  --c-warn: #a86500;
+  --c-warn-soft: #fff5df;
+  --c-warn-ink: #8a5400;
+  --c-bad: #d70015;
+  --c-bad-soft: #fff0f2;
+  --c-bad-ink: #b80012;
+  
+  /* Surface & Background */
+  --c-bg: #f5f5f7;
+  --c-surface: #ffffff;
+  --c-surface2: #f5f5f7;
+  --c-fill: #f2f2f4;
+  
+  /* Text Colors */
+  --c-ink: #1d1d1f;
+  --c-ink2: #424245;
+  --c-muted: #6e6e73;
+  --c-ink3: #86868b;
+  
+  /* Borders */
+  --c-line: #e5e5ea;
+  --c-line2: #d2d2d7;
+  
+  /* Glass Effects */
+  --c-glass: rgba(255, 255, 255, .9);
+  --c-glass-strong: rgba(255, 255, 255, .97);
+  --glass-border: rgba(0, 0, 0, .08);
+  --glass-shadow: 0 20px 60px rgba(0, 0, 0, .08);
+  
+  /* Layout */
+  --sidebar-w: 80px;
+  
+  /* Border Radius */
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-overlay: 20px;
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  
+  /* Control Sizes */
+  --control-height: 42px;
+  --control-height-primary: 44px;
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .025);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, .07);
+  --shadow-lg: 0 24px 70px rgba(0, 0, 0, .14);
+  
+  /* Typography */
+  --text-caption: 12px;
+  --text-body: 14px;
+  --text-callout: 16px;
+  --text-title: 20px;
+  --text-large-title: 28px;
+  
+  /* Spacing (Apple-like scale) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 48px;
+  --s-10: 64px;
+  
+  /* Font Families */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, "Cascadia Code", monospace;
+  
+  /* Motion */
+  --motion-fast: .15s;
+  --motion-base: .24s;
+  --motion-smooth: .38s;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+/* Dark Mode */
+[data-theme="dark"] {
+  color-scheme: dark;
+  
+  --c-primary: #0a84ff;
+  --c-primary-bright: #409cff;
+  --c-primary-hover: #64aaff;
+  --c-primary-soft: rgba(10, 132, 255, .18);
+  --c-primary-ring: rgba(10, 132, 255, .42);
+  
+  --c-bg: #000000;
+  --c-surface: #1c1c1e;
+  --c-surface2: #2c2c2e;
+  --c-fill: #242426;
+  
+  --c-ink: #f5f5f7;
+  --c-ink2: #d1d1d6;
+  --c-muted: #a1a1a6;
+  --c-ink3: #8e8e93;
+  
+  --c-line: #38383a;
+  --c-line2: #48484a;
+  
+  --c-glass: rgba(28, 28, 30, .92);
+  --c-glass-strong: rgba(28, 28, 30, .98);
+  --glass-border: rgba(255, 255, 255, .12);
+  --glass-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+}
+
+/* Base Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--c-line2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--c-muted);
+}

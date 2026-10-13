@@ -1,0 +1,93 @@
+/* Shared interaction components. Reuse across data workspaces and asynchronous modules. */
+.ui-toolbar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ui-shell :is(button,a,input,select,textarea):focus-visible {outline:3px solid var(--c-primary-ring);outline-offset:3px;}
+.ui-shell .view {animation-duration:180ms;animation-timing-function:var(--ease-out);}
+.ui-empty-art {width:84px;height:72px;display:block;flex:none;color:var(--c-primary);margin-bottom:8px;}
+.ui-empty-art .paper {fill:var(--c-surface2);stroke:var(--c-line2);}
+.ui-empty-art .accent {fill:var(--c-primary-soft);stroke:currentColor;}
+.ui-empty-art .line {stroke:var(--c-line2);fill:none;}
+.ui-empty .toolbtn {margin-top:8px;}
+.ui-loading {padding:22px;border:1px solid var(--c-line);border-radius:var(--radius-card);background:var(--c-surface);margin:16px 0;}
+.ui-loading[hidden] {display:none;}
+.ui-loading-label {color:var(--c-muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;margin-bottom:16px;}
+.ui-loading .ui-skeleton {height:16px;border-radius:6px;margin:14px 0;}
+.ui-loading .ui-skeleton:nth-child(2) {width:45%;height:24px;}
+.ui-loading .ui-skeleton:nth-child(4) {width:72%;}
+.ui-skeleton,.dr-loading-skeleton i {position:relative;overflow:hidden;background:var(--c-fill);}
+.ui-skeleton::after,.dr-loading-skeleton i::after {content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--c-surface),transparent);opacity:.65;animation:ui-shimmer 1.5s var(--ease-standard) infinite;}
+@keyframes ui-shimmer {to {transform:translateX(100%);}}
+.ui-shell .bulk-actions {display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--c-line);border-radius:12px;background:var(--c-glass-strong);backdrop-filter:blur(18px);box-shadow:var(--shadow-md);width:max-content;max-width:100%;}
+.ui-shell .bulk-actions.is-empty {display:none;}
+.ui-shell .bulk-count {font-size:12px;font-weight:600;color:var(--c-primary);white-space:nowrap;}
+.ui-shell .bulk-actions .toolbtn {min-height:36px;}
+.ui-undo {position:fixed;right:24px;bottom:24px;z-index:1050;display:flex;align-items:center;gap:12px;max-width:min(520px,calc(100vw - 28px));padding:12px 16px;border:1px solid var(--c-line);border-radius:12px;background:var(--c-glass-strong);color:var(--c-ink);backdrop-filter:blur(20px);box-shadow:var(--shadow-md);font-size:12px;animation:fadeUp 180ms var(--ease-out);}
+.ui-undo[hidden] {display:none;}
+.ui-undo .toolbtn {white-space:nowrap;min-height:36px;}
+.ui-shortcuts {display:grid;grid-template-columns:1fr auto;gap:16px;padding:22px;align-items:center;}
+.ui-shortcuts kbd {font:550 12px var(--font);border:1px solid var(--c-line2);padding:5px 9px;border-radius:7px;background:var(--c-fill);color:var(--c-ink2);}
+.ui-shortcuts p {grid-column:1/-1;color:var(--c-muted);font-size:12px;margin:0;}
+@media(max-width:680px) {
+ /* A blurred ancestor otherwise becomes the fixed bulk bar containing block. */
+ .ui-shell .card:has(.bulk-actions) {backdrop-filter:none;-webkit-backdrop-filter:none;}
+ .ui-shell .bulk-actions:not(.is-empty) {position:fixed;left:14px;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:121;width:auto;gap:6px;padding:8px;}
+ .ui-shell .bulk-actions .toolbtn {font-size:11px;padding-inline:9px;min-height:40px;}
+ .ui-shell .bulk-count {margin-right:auto;font-size:11px;}
+ .ui-shell:has(.view.active .bulk-actions:not(.is-empty)) > main {padding-bottom:calc(150px + env(safe-area-inset-bottom));}
+ .ui-undo {left:14px;right:14px;bottom:calc(140px + env(safe-area-inset-bottom));max-width:none;padding:10px 12px;gap:8px;}
+ .ui-context-breadcrumbs {padding-inline:14px;}
+}
+@media(prefers-reduced-motion:reduce) {.ui-skeleton::after,.dr-loading-skeleton i::after {animation:none;opacity:.25;} .ui-shell .view,.ui-undo {animation:none;} .ui-nav-heading svg {transition:none;}}
+
+.ai-import-heading-copy .ui-context-breadcrumbs {border:0;padding:4px 0 0;min-height:0;font-size:11px;}
+
+/* Direct table-header reordering. The column menu keeps the same behavior for keyboard and touch fallback. */
+.ui-shell table thead th[data-col-header] {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
+}
+.ui-shell table thead th[data-col-header]::after {
+  content: "⋮⋮";
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--c-ink3);
+  font-size: 10px;
+  letter-spacing: -3px;
+  opacity: .5;
+  vertical-align: 1px;
+}
+.ui-shell table thead th[data-col-header]:hover {background: var(--c-primary-soft);}
+.ui-shell table thead th[data-col-header].dragging {cursor: grabbing;opacity:.55;background:var(--c-primary-soft);}
+.ui-shell table thead th[data-col-header].drag-over {box-shadow: inset 3px 0 0 var(--c-primary), inset -1px 0 0 var(--c-primary);background:color-mix(in srgb,var(--c-primary-soft) 72%,var(--c-surface));}
+.ui-shell table thead th[data-col-header][aria-grabbed="true"] {cursor:grabbing;}
+.ui-shell .col-menu-options .col-toggle.drag-over {box-shadow: inset 3px 0 0 var(--c-primary);background:var(--c-primary-soft);}
+@media (max-width:680px) {
+  .ui-shell table thead th[data-col-header]::after {content:"";margin:0;}
+}
+
+/* Direct table-header reordering. The column menu remains the keyboard/touch fallback. */
+.ui-shell table thead th[data-col-header] {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
+}
+.ui-shell table thead th[data-col-header]::after {
+  content: "⋮⋮";
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--c-ink3);
+  font-size: 10px;
+  letter-spacing: -3px;
+  opacity: .5;
+  vertical-align: 1px;
+}
+.ui-shell table thead th[data-col-header]:hover {background: var(--c-primary-soft);}
+.ui-shell table thead th[data-col-header].dragging {cursor: grabbing;opacity:.55;background:var(--c-primary-soft);}
+.ui-shell table thead th[data-col-header].drag-over {box-shadow: inset 3px 0 0 var(--c-primary), inset -1px 0 0 var(--c-primary);background:color-mix(in srgb,var(--c-primary-soft) 72%,var(--c-surface));}
+.ui-shell table thead th[data-col-header][aria-grabbed="true"] {cursor:grabbing;}
+.ui-shell .col-menu-options .col-toggle.drag-over {box-shadow: inset 3px 0 0 var(--c-primary);background:var(--c-primary-soft);}
+@media (max-width:680px) {
+  .ui-shell table thead th[data-col-header]::after {content:"";margin:0;}
+}

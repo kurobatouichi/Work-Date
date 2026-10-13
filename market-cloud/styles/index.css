@@ -1,0 +1,18 @@
+/* Physical layers; manifest preserves incumbent cascade order. No framework/build step. */
+@import url("./tokens/theme.css");
+@import url("./views/ad-campaign-monitor.css");
+@import url("./views/exposure-operations.css");
+@import url("./views/design-requests.css");
+@import url("./views/project-management.css");
+@import url("./components/core.css");
+@import url("./views/core-workspaces.css");
+@import url("./reset/base.css");
+@import url("./layout/apple-shell.css");
+@import url("./components/apple-controls.css");
+@import url("./views/apple-workspaces.css");
+@import url("./components/ai-import.css");
+@import url("./layout/navigation.css");
+@import url("./components/interaction.css");
+@import url("./views/internal-redesign.css");
+
+@import url("./views/channel-promotion.css");

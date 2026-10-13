@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+const fs=require('fs');
+const path=require('path');
+const assert=(condition,message)=>{if(!condition)throw new Error(message);};
+const NODE_MODULES=process.env.NODE_PATH||'';
+if(NODE_MODULES)require('module').Module._initPaths();
+const {chromium}=require('./qa-browser');
+
+const dashboard=path.resolve(__dirname,'..','index.html');
+const source='/Users/tata/Downloads/2026-IMG设计需求池管理与状态跟踪.xlsx';
+const output=path.resolve(__dirname,'design-request-import');
+fs.mkdirSync(output,{recursive:true});
+
+(async()=>{
+  const browser=await chromium.launch();
+  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+  await page.addInitScript(()=>{window.DASHBOARD_SNAPSHOT=true;window.DASHBOARD_CLOUD=true;window.cloudRequest=async()=>[];});
+  await page.goto(`file://${dashboard}`);
+  await page.waitForFunction(()=>window.DashboardDesignRequests&&document.getElementById('design-requests-root'));
+  await page.evaluate(()=>showView('design-requests'));
+  await page.waitForSelector('#dr-import-source');
+  await page.click('#dr-import-source');
+  await page.waitForSelector('#dr-import-file',{state:'attached'});
+  await page.setInputFiles('#dr-import-file',source);
+  await page.waitForFunction(()=>document.querySelector('.dr-import-preview')&&!document.querySelector('.dr-import-reading'));
+  const parsed=await page.evaluate(()=>{
+    const selected=DashboardDesignRequests.importSelectedRows();
+    const bySheet=Object.fromEntries([...new Set(selected.map(row=>row._source_sheet))].map(sheet=>[sheet,selected.filter(row=>row._source_sheet===sheet).length]));
+    const pool=selected.find(row=>row._source_sheet==='设计需求池');
+    const intake=selected.find(row=>row._source_sheet==='设计需求对接表'&&row.request_type==='业务宣发');
+    const wide=[...document.querySelectorAll('body *')].map(node=>({node,rect:node.getBoundingClientRect()})).filter(item=>item.rect.right>innerWidth+1).sort((a,b)=>b.rect.right-a.rect.right).slice(0,5).map(item=>({tag:item.node.tagName,class:item.node.className,right:item.rect.right,width:item.rect.width}));
+    return {selected:selected.length,bySheet,mappings:document.querySelectorAll('.dr-import-mapping-card').length,summary:[...document.querySelectorAll('.dr-import-summary b')].map(node=>Number(node.textContent)),pool:{title:pool?.title,category:pool?.category,priority:pool?.priority,status:pool?.status,due:pool?.due_date,month:pool?.month,relation:pool?.relation,sourceFields:pool?.request_details?.source_fields,source:pool?.request_details?.import_source},intake:{title:intake?.title,type:intake?.request_type,category:intake?.category,headline:intake?.request_details?.campaign_headline,scene:intake?.scene},overflow:document.documentElement.scrollWidth-innerWidth,dialogOverflow:document.querySelector('.dr-import-modal').scrollWidth-document.querySelector('.dr-import-modal').clientWidth,dialog:document.querySelector('.dr-import-modal').getBoundingClientRect().toJSON(),backdrop:document.querySelector('[data-dr-import-backdrop]').getBoundingClientRect().toJSON(),wide};
+  });
+  console.log('PARSED',JSON.stringify(parsed,null,2));
+  assert(parsed.selected===333,`预计提取333条有效需求，实际${parsed.selected}`);
+  assert(parsed.bySheet['设计需求池']===300&&parsed.bySheet['设计需求对接表']===33,`工作表条数错误 ${JSON.stringify(parsed.bySheet)}`);
+  assert(parsed.mappings===2,'两张来源表字段映射未展示');
+  assert(parsed.pool.title==='IMG 福州跨境电商展：视觉设计（合作）'&&parsed.pool.category==='市场展会营销推广'&&parsed.pool.priority==='P0'&&parsed.pool.status==='project_contact'&&parsed.pool.due==='2026-01-23','历史需求池字段提取错误');
+  assert(parsed.pool.month==='1月'&&parsed.pool.sourceFields?.month==='1月','月度没有从源文档保留到标准字段与云端详情');
+  assert(parsed.pool.source?.sheet==='设计需求池','源文件定位信息缺失');
+  assert(parsed.intake.type==='业务宣发'&&parsed.intake.category==='未分类'&&parsed.intake.headline==='卡车海外仓专线开通了'&&parsed.intake.scene==='朋友圈海报和私域社群','下单对接表字段提取错误');
+  assert(parsed.dialogOverflow<=1,'桌面导入弹窗自身出现横向溢出');
+  const idsBefore=await page.evaluate(()=>DashboardDesignRequests.importSelectedRows().map(row=>row.request_no));
+  await page.setInputFiles('#dr-import-file',source);
+  await page.waitForFunction(()=>document.querySelector('.dr-import-preview')&&!document.querySelector('.dr-import-reading'));
+  const idsAfter=await page.evaluate(()=>DashboardDesignRequests.importSelectedRows().map(row=>row.request_no));
+  assert(JSON.stringify(idsBefore)===JSON.stringify(idsAfter),'重复解析同一源文件时导入编号不稳定');
+  const updateState=await page.evaluate(async()=>{const current=DashboardDesignRequests.importSelectedRows(),sample=current[0];window.cloudRequest=async()=>[{id:'00000000-0000-4000-8000-000000000001',request_no:sample.request_no,title:'已存在'}];await DashboardDesignRequests.refresh({quiet:true});return DashboardDesignRequests.importSelectedRows().find(row=>row.request_no===sample.request_no)?._operation;});
+  assert(updateState==='update','已有同源记录没有识别为更新');
+  await page.screenshot({path:path.join(output,'source-import-preview.png'),fullPage:false});
+  await page.evaluate(()=>document.querySelector('.dr-import-preview').scrollTop=document.querySelector('.dr-import-preview').scrollHeight);
+  await page.waitForTimeout(80);
+  await page.screenshot({path:path.join(output,'source-import-results.png'),fullPage:false});
+  const responsive=[];
+  for(const viewport of [{name:'tablet',width:1092,height:1046},{name:'mobile',width:390,height:844}]){
+    await page.setViewportSize({width:viewport.width,height:viewport.height});
+    await page.waitForTimeout(80);
+    const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-innerWidth,dialogOverflow:document.querySelector('.dr-import-modal').scrollWidth-document.querySelector('.dr-import-modal').clientWidth,dialog:document.querySelector('.dr-import-modal')?.getBoundingClientRect().toJSON(),unnamed:[...document.querySelectorAll('.dr-import-modal button,.dr-import-modal input')].filter(node=>{const hidden=node.hidden||getComputedStyle(node).display==='none';return !hidden&&!String(node.getAttribute('aria-label')||node.textContent||'').trim();}).length}));
+    assert(layout.dialogOverflow<=1&&layout.unnamed===0,`${viewport.name} 导入弹窗响应式错误 ${JSON.stringify(layout)}`);
+    responsive.push({name:viewport.name,...layout});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await page.evaluate(()=>{window.confirm=()=>{throw new Error('源文档导入不应依赖原生确认框');};window.cloudRequest=async(path,options={})=>{if(options.method==='POST')throw new Error("Could not find the 'request_details' column in the schema cache");return [];};});
+  await page.click('#dr-import-commit');
+  await page.waitForFunction(()=>document.querySelector('.dr-import-feedback.error'));
+  const failedCommit=await page.evaluate(()=>({message:document.querySelector('.dr-import-feedback.error')?.textContent.trim(),button:document.getElementById('dr-import-commit')?.textContent.trim(),enabled:!document.getElementById('dr-import-commit')?.disabled,toastZ:Number(getComputedStyle(document.querySelector('.toast')).zIndex),backdropZ:Number(getComputedStyle(document.querySelector('[data-dr-import-backdrop]')).zIndex)}));
+  assert(failedCommit.message.includes('表结构未升级')&&failedCommit.enabled&&failedCommit.toastZ>failedCommit.backdropZ,`云端失败提示不可见或不可重试 ${JSON.stringify(failedCommit)}`);
+  await page.evaluate(()=>{window.__DESIGN_IMPORT_REQUESTS=[];window.cloudRequest=async(path,options={})=>{if(options.method==='POST'){const payload=JSON.parse(options.body||'[]');window.__DESIGN_IMPORT_REQUESTS.push({path,rows:payload});await new Promise(resolve=>setTimeout(resolve,40));}if(options.method==='GET'||!options.method)return window.__DESIGN_EXISTING||[];return [];};});
+  await page.click('#dr-import-commit');
+  await page.waitForFunction(()=>document.getElementById('dr-import-commit')?.textContent.includes('正在写入'));
+  await page.waitForFunction(()=>!document.querySelector('[data-dr-import-backdrop]'),null,{timeout:10000});
+  const commit=await page.evaluate(()=>{const requests=window.__DESIGN_IMPORT_REQUESTS||[],rows=requests.flatMap(item=>item.rows);return {batches:requests.length,batchSizes:requests.map(item=>item.rows.length),rows:rows.length,unique:new Set(rows.map(row=>row.request_no)).size,privateFields:rows.some(row=>Object.keys(row).some(key=>key.startsWith('_'))),updatedAt:rows.some(row=>'updated_at' in row),nullCreatedAt:rows.some(row=>'created_at' in row&&row.created_at===null),sourceFields:rows.filter(row=>row.source==='document_import_pool').every(row=>row.request_details?.source_fields&&'month' in row.request_details.source_fields&&'relation' in row.request_details.source_fields),allUpserts:requests.every(item=>item.path.includes('on_conflict=request_no'))};});
+  assert(commit.batches===3&&commit.rows===333&&commit.unique===333&&!commit.privateFields&&!commit.updatedAt&&!commit.nullCreatedAt&&commit.sourceFields&&commit.allUpserts,`云端分批写入边界错误 ${JSON.stringify(commit)}`);
+  const report={ok:true,parsed,responsive,failedCommit,commit,errors};
+  fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
+  console.log(JSON.stringify(report,null,2));
+  await browser.close();
+})().catch(error=>{console.error(error);process.exit(1);});

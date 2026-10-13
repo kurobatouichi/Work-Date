@@ -1,0 +1,10 @@
+.data-recovery-gate{position:fixed;inset:0;z-index:10000;background:var(--c-glass-strong);display:grid;place-items:center;padding:24px;}
+.data-recovery-gate section{max-width:560px;width:100%;padding:24px;border:1px solid var(--c-line);border-radius:12px;background:var(--c-surface);}
+.data-recovery-gate h2{font-size:22px;margin:0 0 16px;}
+.data-recovery-gate p{font-size:14px;line-height:1.7;margin:0 0 20px;overflow-wrap:anywhere;}
+.data-recovery-gate button,.data-recovery-gate label.btn{margin:4px;display:inline-flex;align-items:center;min-height:44px;cursor:pointer;}
+#dashboard-diagnostics-export,#dashboard-draft-export{font-size:11px;}
+#local-storage-status{position:fixed;bottom:16px;right:16px;z-index:2000;padding:10px 14px;background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-line);border-radius:8px;font-size:12px;}
+#local-storage-status[hidden]{display:none;}
+.recent-views-panel:not(.utility-open),.todo-reminder-panel:not(.utility-open){display:none!important;}
+.recent-views-panel.utility-open,.todo-reminder-panel.utility-open{right:16px;top:78px;max-width:calc(100vw - 32px);max-height:70dvh;background:var(--c-surface);color:var(--c-ink);z-index:500;}

@@ -1,0 +1,396 @@
+/**
+ * 交互体验增强样式
+ * 添加按钮反馈、加载状态、过渡动画等
+ */
+
+/* ============================================================
+   按钮交互增强
+   ============================================================ */
+
+/* 通用按钮点击反馈 */
+button:not(:disabled):active,
+.toolbtn:not(:disabled):active,
+.tabbar button:not(:disabled):active {
+  transform: scale(0.96);
+  transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 按钮悬停效果增强 */
+button:not(:disabled),
+.toolbtn:not(:disabled),
+.tabbar button:not(:disabled) {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* 禁用状态清晰提示 */
+button:disabled,
+.toolbtn:disabled,
+input:disabled,
+select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.3);
+}
+
+/* ============================================================
+   加载状态指示
+   ============================================================ */
+
+/* 加载状态容器 */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.loading-overlay.show {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* 加载动画 */
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--c-line2);
+  border-top-color: var(--c-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 按钮内加载状态 */
+button.is-loading,
+.toolbtn.is-loading {
+  position: relative;
+  color: transparent !important;
+  pointer-events: none;
+}
+
+button.is-loading::after,
+.toolbtn.is-loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  color: var(--c-ink2);
+}
+
+/* ============================================================
+   表单交互优化
+   ============================================================ */
+
+/* 输入框聚焦效果增强 */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px var(--c-primary-soft);
+  transform: translateY(-1px);
+  transition: all 0.2s ease;
+}
+
+/* 输入框悬停反馈 */
+input:not(:disabled):hover,
+select:not(:disabled):hover,
+textarea:not(:disabled):hover {
+  border-color: var(--c-line2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* ============================================================
+   Toast 提示优化
+   ============================================================ */
+
+#toast {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  padding: 12px 24px;
+  background: var(--c-ink);
+  color: #fff;
+  border-radius: var(--r-md);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 10000;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  max-width: 90%;
+  text-align: center;
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#toast.success {
+  background: var(--c-good);
+}
+
+#toast.error {
+  background: var(--c-bad);
+}
+
+#toast.warning {
+  background: var(--c-warn);
+  color: var(--c-ink);
+}
+
+/* ============================================================
+   Modal 对话框优化
+   ============================================================ */
+
+/* Modal 背景遮罩 */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.modal-backdrop.show {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Modal 容器动画优化 */
+.modal {
+  transform: translateY(-20px) scale(0.95);
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.modal.show {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* ============================================================
+   表格交互优化
+   ============================================================ */
+
+/* 表格行悬停效果增强 */
+tbody tr {
+  transition: all 0.15s ease;
+}
+
+tbody tr:hover {
+  background: var(--c-primary-soft);
+  transform: translateX(2px);
+  box-shadow: -2px 0 0 var(--c-primary);
+}
+
+/* 可点击行光标提示 */
+tbody tr.clickable-row {
+  cursor: pointer;
+}
+
+tbody tr.clickable-row:active {
+  transform: translateX(1px);
+  transition: transform 0.1s ease;
+}
+
+/* ============================================================
+   卡片交互优化
+   ============================================================ */
+
+/* KPI 卡片悬停效果增强 */
+.kpi {
+  transition: all 0.25s ease;
+}
+
+.kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: var(--c-primary-ring);
+}
+
+.kpi:active {
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   滚动条美化
+   ============================================================ */
+
+/* 滚动区域平滑滚动 */
+.scroll,
+.data-scroll {
+  scroll-behavior: smooth;
+}
+
+/* 滚动条样式优化 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--c-surface);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--c-line2);
+  border-radius: 4px;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--c-muted);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--c-ink2);
+}
+
+/* ============================================================
+   拖拽交互优化
+   ============================================================ */
+
+/* 拖拽状态 */
+.data-scroll.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.data-scroll.dragging * {
+  cursor: grabbing !important;
+}
+
+/* ============================================================
+   焦点可见性优化
+   ============================================================ */
+
+/* 键盘导航焦点指示 */
+*:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+button:focus-visible,
+.toolbtn:focus-visible {
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   过渡动画优化
+   ============================================================ */
+
+/* 视图切换动画 */
+.view {
+  animation: fadeInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 元素淡入动画 */
+.fade-in {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ============================================================
+   响应式触摸优化（移动端）
+   ============================================================ */
+
+@media (hover: none) and (pointer: coarse) {
+  /* 移动端按钮增大点击区域 */
+  button,
+  .toolbtn,
+  .tabbar button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* 移动端禁用悬停效果 */
+  button:hover,
+  .toolbtn:hover,
+  tbody tr:hover {
+    transform: none;
+  }
+  
+  /* 移动端增强点击反馈 */
+  button:active,
+  .toolbtn:active {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+}
+
+/* ============================================================
+   辅助功能优化
+   ============================================================ */
+
+/* 减少动画（用户偏好设置） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 高对比度模式支持 */
+@media (prefers-contrast: high) {
+  button,
+  .toolbtn,
+  input,
+  select {
+    border-width: 2px;
+  }
+  
+  :focus-visible {
+    outline-width: 3px;
+  }
+}

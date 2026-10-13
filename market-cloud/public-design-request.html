@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>设计需求下单</title>
+  <link rel="stylesheet" href="./public-design-request.css">
+  <link rel="stylesheet" href="./public-design-request-dynamic.css">
+  <link rel="stylesheet" href="./apple-redesign.css">
+  <style>[hidden]{display:none!important}</style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <main class="public-shell" id="main-content" tabindex="-1">
+    <header class="public-header"><a class="public-brand" href="./index.html"><span class="brand-mark"><i data-lucide="layers-3"></i></span><span>设计需求服务台</span></a><span class="public-badge"><i data-lucide="cloud"></i>云端公开表单</span></header>
+    <section class="public-layout">
+      <div class="public-intro">
+        <span class="public-eyebrow">DESIGN REQUEST INTAKE</span>
+        <h1><span>把需求说清楚，</span><span>设计推进会更快。</span></h1>
+        <p>提交后系统会生成唯一需求编号，设计团队会在需求池中完成审核、排期、设计和交付跟踪。</p>
+        <div class="public-flow"><div><span>01</span><b>提交需求</b><small>填写基本信息和截止日期</small></div><i data-lucide="arrow-right"></i><div><span>02</span><b>进入待审核</b><small>设计团队确认并安排排期</small></div><i data-lucide="arrow-right"></i><div><span>03</span><b>推进交付</b><small>按阶段同步设计进度</small></div></div>
+      </div>
+      <section class="public-form-card" aria-labelledby="public-form-title">
+        <div class="public-form-head"><div><span class="public-eyebrow">REQUEST FORM</span><h2 id="public-form-title">设计需求下单</h2></div><span class="public-required">* 必填</span></div>
+        <div class="public-form-tip"><i data-lucide="info"></i><span>请选择设计项目，并完整填写该项目所需的信息。</span></div>
+        <form id="design-request-form" novalidate>
+          <fieldset class="public-project-picker">
+            <legend>设计项目 <em>*</em></legend>
+            <div class="public-project-options">
+              <label><input type="radio" name="category" value="常规设计" checked><span><i data-lucide="palette"></i><b>常规设计</b></span></label>
+              <label><input type="radio" name="category" value="名片设计"><span><i data-lucide="contact"></i><b>名片设计</b></span></label>
+              <label><input type="radio" name="category" value="业务宣发"><span><i data-lucide="megaphone"></i><b>业务宣发</b></span></label>
+            </div>
+          </fieldset>
+          <div class="public-grid two">
+            <label><span>需求部门 <em>*</em></span><select name="department" autocomplete="off" required><option value="">请选择部门</option><option>销售中心</option><option>商业产品中心</option><option>人力资源中心</option><option>关务部</option><option>技术中心</option><option>IMB项目中心</option><option>Lat Long项目中心</option><option>其他</option></select></label>
+            <label><span>需求方 <em>*</em></span><input name="requester_name" autocomplete="name" required maxlength="80" placeholder="请输入姓名…"></label>
+          </div>
+
+          <section class="public-project-fields" data-project-fields="常规设计">
+            <label><span>设计需求（具体设计事项） <em>*</em></span><input name="title" data-required="true" maxlength="160" placeholder="例如：制作展会易拉宝、更新官网横幅"></label>
+            <label><span>设计要求 <em>*</em></span><textarea name="requirement_doc" data-required="true" maxlength="4000" placeholder="请提供 Logo、文案、尺寸、颜色、必须保留的元素和参考方向"></textarea></label>
+            <label><span>详细说明（使用场景） <em>*</em></span><textarea name="scene" data-required="true" maxlength="1000" placeholder="请描述具体使用场景，便于判断设计方向和风格"></textarea></label>
+            <label><span>期望交付形式</span><input name="output_format" maxlength="500" placeholder="例如：电子版、印刷版、源文件、社媒尺寸"></label>
+          </section>
+
+          <section class="public-project-fields" data-project-fields="业务宣发" hidden>
+            <label><span>设计需求（具体设计事项） <em>*</em></span><input name="title" data-required="true" maxlength="160" placeholder="例如：美国海外仓业务朋友圈海报"></label>
+            <div class="public-grid two">
+              <label><span>主标题（业务名称，8字内） <em>*</em></span><input name="campaign_headline" data-required="true" maxlength="8" placeholder="例如：美国海外仓"></label>
+              <label><span>副标题（核心卖点，16字内） <em>*</em></span><input name="campaign_subheadline" data-required="true" maxlength="16" placeholder="一句话说明核心价值"></label>
+            </div>
+            <label><span>业务亮点（区分主次，3点内） <em>*</em></span><textarea name="business_highlights" data-required="true" maxlength="600" placeholder="每行一点，建议不超过 3 点"></textarea></label>
+            <label><span>宣发场景 <em>*</em></span><textarea name="scene" data-required="true" maxlength="1000" placeholder="例如：微信朋友圈、私域社群、公众号或销售转发"></textarea></label>
+          </section>
+
+          <section class="public-project-fields" data-project-fields="名片设计" hidden>
+            <div class="public-grid two">
+              <label><span>中文名 <em>*</em></span><input name="card_chinese_name" data-required="true" maxlength="40" placeholder="请输入中文姓名"></label>
+              <label><span>英文名 <em>*</em></span><input name="card_english_name" data-required="true" maxlength="80" placeholder="请输入英文姓名"></label>
+              <label><span>职能岗位 <em>*</em></span><input name="card_role" data-required="true" maxlength="80" placeholder="请输入对外岗位"></label>
+              <label><span>手机号 <em>*</em></span><input name="card_phone" data-required="true" maxlength="40" inputmode="tel" placeholder="请输入名片联系电话"></label>
+              <label class="full"><span>名片邮箱</span><input name="card_email" type="email" autocomplete="off" spellcheck="false" maxlength="120" placeholder="如需展示在名片上，可填写；不会发送通知…"></label>
+            </div>
+            <div class="public-grid two public-choice-grid">
+              <fieldset class="public-choice-group"><legend>是否需要二维码 <em>*</em></legend><div><label><input type="radio" name="needs_qr" value="是" data-required="true"><span>是</span></label><label><input type="radio" name="needs_qr" value="否" data-required="true"><span>否</span></label></div></fieldset>
+              <fieldset class="public-choice-group"><legend>制作文件 <em>*</em></legend><div><label><input type="radio" name="production_format" value="手机社交（仅电子版）" data-required="true"><span>手机社交（仅电子版）</span></label><label><input type="radio" name="production_format" value="实物印刷（纸质版+电子版）" data-required="true"><span>实物印刷（纸质版+电子版）</span></label></div></fieldset>
+            </div>
+            <label data-qr-field hidden><span>二维码内容</span><input name="qr_content" maxlength="500" placeholder="填写二维码链接或说明，也可以在下方上传二维码文件"></label>
+          </section>
+
+          <div class="public-grid two">
+            <label class="full"><span>期望交付日期（时限要求） <em>*</em></span><input name="due_date" type="date" required></label>
+          </div>
+          <div class="public-deadline-note"><span><i data-lucide="triangle-alert"></i>紧急需求请先与市场主管确认排期</span><span><i data-lucide="calendar-check"></i>常规需求由设计团队统一排期</span></div>
+          <label><span>参考链接</span><textarea name="reference_links" maxlength="2000" placeholder="每行一条链接，可选"></textarea></label>
+          <label><span>参考文件</span><div class="public-file-drop" id="public-file-drop"><input id="public-files" name="attachments" type="file" autocomplete="off" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx,.csv,.zip"><i data-lucide="upload-cloud"></i><b>点击选择文件</b><small>单个不超过 5MB，最多 5 个；也可以只填写参考链接。</small><div id="public-file-list" class="public-file-list"></div></div></label>
+          <label><span>补充说明</span><textarea name="notes" maxlength="1000" placeholder="其他需要设计团队提前知道的信息，可选"></textarea></label>
+          <p class="public-error" id="public-error" role="alert"></p>
+          <button class="public-submit" type="submit" id="public-submit"><i data-lucide="send"></i><span>提交需求</span></button>
+        </form>
+        <div class="public-success" id="public-success" hidden><div class="success-icon"><i data-lucide="circle-check"></i></div><span class="public-eyebrow">SUBMITTED</span><h2>需求已提交</h2><p>需求编号 <b id="public-request-no">DR-202607-0001</b></p><strong>当前状态：待审核</strong><small id="public-success-note">设计团队会根据需求完整度完成审核和排期，可使用需求编号跟进进度。</small><button class="toolbtn" type="button" id="public-new-request"><i data-lucide="plus"></i>继续提交新的需求</button></div>
+      </section>
+    </section>
+    <footer class="public-footer">公开表单只负责提交需求；内部设计进度、备注和交付资料仅对授权成员开放。</footer>
+  </main>
+  <script src="./config.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
+  <script src="./public-design-request.js"></script>
+</body>
+</html>

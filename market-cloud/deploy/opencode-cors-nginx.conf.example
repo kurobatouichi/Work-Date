@@ -1,0 +1,19 @@
+# 仅当不使用同源代理时采用。
+# 把 https://dashboard.example.com 替换为真实看板 Origin（包含协议和端口）。
+# 关键是 always：GET/POST 的 2xx、4xx、5xx 响应都必须带 CORS 头，不只是 OPTIONS。
+
+set $dashboard_origin "https://dashboard.example.com";
+
+if ($request_method = OPTIONS) {
+    add_header Access-Control-Allow-Origin $dashboard_origin always;
+    add_header Access-Control-Allow-Methods "GET, POST, OPTIONS" always;
+    add_header Access-Control-Allow-Headers "Authorization, Content-Type, Accept" always;
+    add_header Access-Control-Max-Age 86400 always;
+    add_header Vary "Origin" always;
+    return 204;
+}
+
+add_header Access-Control-Allow-Origin $dashboard_origin always;
+add_header Access-Control-Allow-Methods "GET, POST, OPTIONS" always;
+add_header Access-Control-Allow-Headers "Authorization, Content-Type, Accept" always;
+add_header Vary "Origin" always;

@@ -1,0 +1,10 @@
+<div class="auth-mask" id="cloud-auth">
+  <form class="auth-card" id="cloud-login-form">
+    <h2>登录市场部经营看板</h2>
+    <p>登录后读取 <span translate="no">Supabase</span> 云端统一数据，团队成员看到同一份看板。</p>
+    <div class="fld"><label for="cloud-email">邮箱</label><input type="email" id="cloud-email" name="email" autocomplete="username" spellcheck="false" required></div>
+    <div class="fld"><label for="cloud-password">密码</label><input type="password" id="cloud-password" name="password" autocomplete="current-password" required></div>
+    <button class="btn" type="submit" id="cloud-login-btn">登录</button>
+    <div class="auth-error" id="cloud-auth-error" role="alert" aria-live="polite"></div>
+  </form>
+</div>

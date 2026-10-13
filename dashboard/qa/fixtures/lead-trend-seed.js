@@ -1,0 +1,2 @@
+// Synthetic QA fixture. No real customers or revenue.
+window.DASHBOARD_SEED={"meta": {}, "channels": {"tier1": [{"id": "P", "name": "测试渠道"}], "tier2": [{"id": "T1", "tier1_id": "P", "name": "测试来源"}], "tier4": []}, "activities": [{"code": "QA-SEED-A", "tier2_id": "T1", "date": "2026-01-10", "leads_actual": 3, "lead_count_mode": "auto"}], "leads": [], "customers": [], "revenues": [], "exposure_channels": [], "exposures": [], "ad_campaigns": [], "ad_delivery_daily": []};

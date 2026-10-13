@@ -1,0 +1,9 @@
+function applyCloudMode(){
+  if(!window.DASHBOARD_CLOUD) return;
+  document.querySelectorAll('#btn-snapshot, #btn-backups').forEach(el=>el.style.display='none');
+  const canEdit=cloudCan('edit_dashboard'),canReview=cloudCan('review_design'),canCreateDesign=cloudCan('create_design');
+  document.querySelectorAll('.formactions .btn, [id$="-save"], [id^="save-"], [data-action-state], #review-save, #target-save, #exposure-ops-sync-actions').forEach(el=>{if(el.id==='dr-save-edit')el.disabled=!canReview;else el.disabled=!canEdit;});
+  document.querySelectorAll('#dr-add-request,#dr-import-source').forEach(el=>{el.style.display=canCreateDesign?'':'none';});
+}
+const _renderAll = renderAll;
+renderAll = function(){ _renderAll(); renderMeta(); applySnapshotMode(); applyCloudMode(); enhanceAllDataTableHeaders(); initHorizontalScrollers(); if($('backup-modal')?.classList.contains('show')) renderBackups(); };

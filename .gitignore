@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.zip
+*.tar.gz
+*.log
+market-cloud/deployment-latest.json
+market-cloud/.release.lock/
+dashboard/qa/engineering-final/
+dashboard/qa/full-audit-*/
+dashboard/outputs/
+market-cloud/uploads/
+
+# Test exports and local evidence
+*.xlsx
+*.png
+*.pdf
+dashboard/qa/**/*.json

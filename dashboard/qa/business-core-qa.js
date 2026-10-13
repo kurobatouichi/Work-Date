@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const context={window:{}};vm.createContext(context);vm.runInContext(fs.readFileSync('dashboard/business-core.js','utf8'),context);
+const api=context.window.DashboardBusinessCore,plain=x=>JSON.parse(JSON.stringify(x));
+const data={channels:{tier1:[{id:'t1'}],tier2:[{id:'t2'},{id:'t3'}],tier4:[]},activities:[{code:'a',tier2_id:'t2'},{code:'b',tier2_id:'t3'}],customers:[]},m=api.index(data),customer={activity_codes:['a','b']};
+assert.deepEqual(plain(api.attribution(customer,{mode:'primary'},m)),[{tier2_id:'t2',code:'a',weight:1}]);
+assert.equal(api.attribution(customer,{mode:'split'},m).reduce((a,r)=>a+r.weight,0),1);
+assert.equal(api.attribution(customer,{mode:'full'},m).reduce((a,r)=>a+r.weight,0),2);
+assert.deepEqual(plain(api.attribution(customer,{mode:'primary',selected:'b'},m)),[]);
+assert.equal(api.attribution(customer,{mode:'split',selected:'b'},m)[0].weight,.5);
+assert.strictEqual(api.index(data),m);api.invalidate(data);assert.notStrictEqual(api.index(data),m);
+console.log('PASS: extracted attribution, selected scope, cache reuse and explicit invalidation');

@@ -1,0 +1,53 @@
+/* Scoped information layer; uses the incumbent Studio theme and breakpoints. */
+#view-dash>.operating-results{order:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 24px;gap:24px}
+#view-dash>.apple-intelligence-grid{order:5;display:block}
+#view-dash .apple-intelligence-main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+#view-dash .apple-intelligence-main>.apple-panel-block:nth-child(2){display:block!important}
+#view-dash .apple-panel-block{min-width:0}
+#view-dash .apple-funnel{display:flex;flex-direction:column;gap:0}
+#view-dash .operating-chain-step{display:flex;align-items:center;justify-content:space-between;gap:16px;border:0;border-bottom:1px solid var(--studio-line);background:transparent;color:var(--studio-ink);padding:10px 0;text-align:left}
+#view-dash .operating-chain-step b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;min-width:0;text-align:right}
+#view-dash .operating-chain-step small{display:block;color:var(--studio-muted);font-size:11px;margin-top:3px;line-height:1.5}
+#view-dash>.operating-contributions{order:6}
+.operating-contributions>header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.operating-contributions h3,.operating-risk-layout h3{font-size:16px;margin:0 0 8px}
+.operating-contributions header p{font-size:12px;color:var(--studio-muted);margin:0}
+.operating-rank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.operating-rank-grid>.card,.operating-risk-layout>.card{padding:24px;min-width:0}
+.operating-rank>button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:14px 0;border:0;border-bottom:1px solid var(--studio-line);background:transparent;color:var(--studio-ink);text-align:left}
+.operating-rank>button:hover,.operating-pending>button:hover{background:var(--studio-recess)}
+.operating-rank b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.operating-rank small{display:block;color:var(--studio-muted);font-size:11px;margin-top:4px;line-height:1.5}
+.operating-rank strong{font-size:22px;text-align:right;font-variant-numeric:tabular-nums}
+.operating-rank-index{color:var(--studio-muted);font-variant-numeric:tabular-nums}
+#view-dash>.operating-risk-layout{order:7;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.operating-result{display:flex;flex-direction:column;gap:6px;min-width:0}
+.operating-result>span{color:var(--studio-muted);font-size:12px}
+.operating-result>b,.operating-result>button{font-size:24px;font-weight:650;color:var(--studio-ink);border:0;background:transparent;padding:0;text-align:left;font-variant-numeric:tabular-nums}
+.operating-result small,.operating-note,.operating-empty{color:var(--studio-muted);font-size:12px;line-height:1.7}
+.operating-risk-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#operating-risk dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#operating-risk dl>div{padding:12px;background:var(--studio-recess);border-radius:12px;min-width:0}
+#operating-risk dt{font-size:12px;color:var(--studio-muted)}
+#operating-risk dd{margin:6px 0 0;font-size:13px;color:var(--studio-ink);overflow-wrap:anywhere}
+#operating-risk dd.operating-warning{color:var(--c-warn,#a56e15)}
+.operating-pending>button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--studio-line);padding:12px 0;background:transparent;color:var(--studio-ink)}
+.operating-pending b,.operating-pending small{display:block;overflow-wrap:anywhere}
+.operating-pending small{font-size:11px;color:var(--studio-muted);margin-top:4px}
+.operating-evidence{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--studio-line);padding-top:12px;margin-top:12px;color:var(--studio-muted);font-size:11px;line-height:1.6}
+#view-dash .apple-chart svg{min-width:0;width:100%;max-width:100%}
+@media(max-width:1180px){#view-dash .apple-intelligence-main{grid-template-columns:minmax(0,1fr)}.operating-rank-grid,#view-dash>.operating-risk-layout{gap:16px}}
+@media(max-width:900px){.operating-rank-grid,#view-dash>.operating-risk-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){#view-dash>.operating-results{padding:16px;gap:12px}.operating-result>b,.operating-result>button{font-size:21px}.operating-result small{font-size:11px}.operating-rank-grid>.card,.operating-risk-layout>.card{padding:16px}.operating-contributions>header{align-items:flex-start}.operating-contributions header p{line-height:1.6}.operating-rank>button{gap:8px}.operating-evidence{overflow-wrap:anywhere}}
+
+.operating-chain{display:flex;flex-direction:column;min-width:0}
+#view-dash .operating-chain-step{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px}
+#view-dash .operating-chain-step small{grid-column:1/-1}
+
+#view-dash .operating-contributions>header{position:static;inset:auto;width:auto;height:auto;z-index:auto;box-shadow:none;backdrop-filter:none;border:0;background:transparent;padding:0;transform:none}
+#view-dash>.operating-risk-layout{order:7}
+#view-dash>.operations-workbench{order:8}
+#view-dash>.dashboard-analysis-links{order:9}
+#view-dash>.dashboard-detail-workspace{order:10}
+#view-dash>.market-project-portfolio{order:11}
+#view-dash #operating-results .operating-result>button{--metric-base-size:24;font-size:var(--metric-fit-size,24px)!important}

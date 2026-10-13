@@ -1,0 +1,29 @@
+  <details class="cloud-account" id="cloud-account">
+    <summary aria-label="打开云端账号菜单">
+      <span class="cloud-user" id="cloud-user" style="display:none">
+        <span class="cloud-account-copy">
+          <span class="cloud-account-label">云端账号 <em id="cloud-user-role"></em></span>
+          <strong id="cloud-user-email"></strong>
+        </span>
+      </span>
+      <span class="cloud-account-chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="cloud-account-actions">
+      <button class="toolbtn" id="btn-cloud-members" type="button" style="display:none">成员权限</button>
+      <button class="toolbtn" id="btn-cloud-logout" type="button" style="display:none">退出登录</button>
+    </div>
+  </details>
+  <div class="cloud-members-mask" id="cloud-members-modal" aria-hidden="true">
+    <section class="cloud-members-card" role="dialog" aria-modal="true" aria-labelledby="cloud-members-title">
+      <header><div><span>云端协作</span><h2 id="cloud-members-title">成员与权限</h2><p>添加已注册的云端账号，并控制可执行的操作。</p></div><button type="button" class="cloud-members-close" id="cloud-members-close" aria-label="关闭">×</button></header>
+      <div class="cloud-members-list" id="cloud-members-list"></div>
+      <form id="cloud-member-form">
+        <label>成员邮箱<input id="cloud-member-email" name="member_email" type="email" autocomplete="off" spellcheck="false" required placeholder="例如 name@company.com…"></label>
+        <label>显示名称<input id="cloud-member-name" name="member_name" autocomplete="off" placeholder="可选…"></label>
+        <label>角色<select id="cloud-member-role" name="member_role" autocomplete="off"><option value="viewer">只读</option><option value="reviewer">审核</option><option value="editor">编辑</option><option value="admin">管理员</option></select></label>
+        <label class="cloud-member-active"><input id="cloud-member-active" name="member_active" type="checkbox" autocomplete="off" checked>启用账号</label>
+        <button class="btn" type="submit" id="cloud-member-save">保存成员权限</button>
+      </form>
+      <footer>成员须先在 Supabase Authentication 中完成账号注册。</footer>
+    </section>
+  </div>

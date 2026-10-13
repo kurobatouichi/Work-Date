@@ -1,0 +1,45 @@
+const path=require('path');
+const fs=require('fs');
+const {pathToFileURL}=require('url');
+const {chromium}=require('./qa-browser');
+
+(async()=>{
+  const root=path.resolve(__dirname,'..');
+  const out=path.join(root,'qa','event-list-limit-audit');
+  fs.mkdirSync(out,{recursive:true});
+  const browser=await chromium.launch();
+  const page=await browser.newPage({viewport:{width:1440,height:1100}});
+  const errors=[];
+  await page.addInitScript(()=>{window.DASHBOARD_SKIP_NOTION_BOOTSTRAP=true;});
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  await page.goto(pathToFileURL(path.join(root,'index.html')).href);
+  await page.waitForSelector('#kpis .kpi');
+  await page.click('#tabbar [data-view="eventlib"]');
+  await page.click('[data-event-section="list"]');
+  await page.evaluate(()=>{
+    const rows=Array.from({length:7},(_,i)=>({id:`LIMIT-QA-${i+1}`,name:`活动 ${i+1}`,start_date:`2026-0${i+1}-10`,end_date:`2026-0${i+1}-11`,type:'展会',status:'已收集',city:'深圳',channel_codes:[],tasks:[],schedule:[],history:[]}));
+    rows.push({id:'LIMIT-QA-NODATE',name:'无日期活动',start_date:'',end_date:'',type:'展会',status:'已收集',channel_codes:[],tasks:[],schedule:[],history:[]});
+    state.data.event_library=rows;state.eventUi.listLimit='5';renderEventLibrary();setEventLibrarySection('list');
+  });
+  await page.waitForSelector('#event-list tbody tr');
+  const read=()=>page.evaluate(()=>({limit:document.querySelector('#event-list-limit')?.value,count:document.querySelector('#event-count')?.textContent?.trim(),rows:document.querySelectorAll('#event-list tbody tr[data-event-row]').length,names:[...document.querySelectorAll('#event-list tbody .event-name')].map(x=>x.textContent.trim()),documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth}));
+  const initial=await read();
+  await page.screenshot({path:path.join(out,'desktop-5.png'),fullPage:false});
+  await page.selectOption('#event-list-limit','10');
+  const ten=await read();
+  await page.selectOption('#event-list-limit','all');
+  const all=await read();
+  await page.selectOption('#event-list-limit','5');
+  await page.locator('#event-list [data-event-row]').first().click();
+  await page.waitForSelector('#event-detail-modal.show');
+  await page.click('#event-detail-close');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(160);
+  const mobile=await page.evaluate(()=>({documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,limit:document.querySelector('#event-list-limit')?.value}));
+  await page.screenshot({path:path.join(out,'mobile-5.png'),fullPage:false});
+  await browser.close();
+  const result={initial,ten,all,mobile,errors};
+  console.log(JSON.stringify(result,null,2));
+  if(initial.limit!=='5'||initial.rows!==5||initial.names[0]!=='活动 7'||initial.names[4]!=='活动 3'||ten.rows!==8||all.rows!==8||all.names.at(-1)!=='无日期活动'||initial.documentWidth>initial.viewportWidth||mobile.documentWidth>mobile.viewportWidth||mobile.limit!=='5'||errors.length)process.exit(1);
+})().catch(error=>{console.error(error);process.exit(1);});

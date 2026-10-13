@@ -1,0 +1,701 @@
+function cloudConfigReady(){
+  return !!(CLOUD_CONFIG.url && CLOUD_CONFIG.anonKey && !String(CLOUD_CONFIG.url).includes('YOUR_'));
+}
+function cloudApiUrl(path){
+  return String(CLOUD_CONFIG.url || '').replace(/\/+$/,'') + path;
+}
+function cloudAuthHeaders(extra={}){
+  return {
+    apikey: CLOUD_CONFIG.anonKey || '',
+    Authorization: `Bearer ${cloudSession?.access_token || ''}`,
+    ...extra
+  };
+}
+
+// Realtime 只负责通知有新版本，数据仍通过 REST 拉取并复用下面的版本校验/三方合并。
+let cloudRealtimeSocket = null;
+let cloudRealtimeHeartbeat = null;
+let cloudRealtimeWatchdog = null;
+let cloudRealtimeReconnectTimer = null;
+let cloudRealtimeFlushTimer = null;
+let cloudRealtimeReconnectAttempt = 0;
+let cloudRealtimeRef = 0;
+let cloudRealtimeJoinRef = '';
+let cloudRealtimeLastMessageAt = 0;
+let cloudRealtimePendingRecord = null;
+let cloudRealtimeApplying = false;
+let cloudRealtimeLifecycleBound = false;
+let cloudRealtimePendingNotified = false;
+let cloudRealtimeLastOwnUpdatedAt = null;
+let cloudRealtimeStatus = 'offline';
+const cloudRealtimeDirtyEditors = new Set();
+const CLOUD_REALTIME_STATUS_LABELS = {
+  offline:'实时未连接', connecting:'实时连接中', reconnecting:'实时重连中',
+  online:'实时在线', error:'实时连接异常', pending:'有待同步更新'
+};
+
+function cloudRealtimeStatusElement(){
+  let element=$('cloud-realtime-status');
+  if(element) return element;
+  const user=$('cloud-user'),copy=user?.querySelector('.cloud-account-copy');
+  if(!copy) return null;
+  element=document.createElement('span');
+  element.id='cloud-realtime-status';
+  element.className='cloud-realtime-status';
+  copy.appendChild(element);
+  return element;
+}
+function cloudRealtimeSetStatus(status,detail=''){
+  cloudRealtimeStatus=String(status||'offline');
+  const user=$('cloud-user');
+  if(user) user.dataset.cloudStatus=cloudRealtimeStatus;
+  const element=cloudRealtimeStatusElement();
+  if(element){
+    element.dataset.status=cloudRealtimeStatus;
+    element.textContent=CLOUD_REALTIME_STATUS_LABELS[cloudRealtimeStatus]||cloudRealtimeStatus;
+    element.title=detail||element.textContent;
+  }
+  window.__dashboardCloudRealtime={
+    status:cloudRealtimeStatus,
+    connected:cloudRealtimeStatus==='online',
+    pending:!!cloudRealtimePendingRecord,
+    updatedAt:new Date().toISOString(),
+    detail:detail||''
+  };
+  window.dispatchEvent(new CustomEvent('dashboard:sync-status',{detail:window.__dashboardCloudRealtime}));
+}
+function cloudRealtimeEndpoint(){
+  const source=String(CLOUD_CONFIG.url||'').replace(/\/+$/,'');
+  const wsBase=source.replace(/^https:/i,'wss:').replace(/^http:/i,'ws:');
+  return `${wsBase}/realtime/v1/websocket?apikey=${encodeURIComponent(CLOUD_CONFIG.anonKey||'')}&vsn=1.0.0`;
+}
+function cloudRealtimeSend(event,topic,payload={},ref=null){
+  if(!cloudRealtimeSocket||cloudRealtimeSocket.readyState!==1)return false;
+  const value={topic,event,payload,ref:ref==null?String(++cloudRealtimeRef):String(ref)};
+  try{cloudRealtimeSocket.send(JSON.stringify(value));return true;}catch(error){console.warn('cloud realtime send failed',error);return false;}
+}
+function cloudRealtimePushAuth(){
+  if(cloudRealtimeSocket?.readyState===1&&cloudSession?.access_token){
+    cloudRealtimeSend('access_token','realtime:public:dashboard_state',{access_token:cloudSession.access_token},null);
+  }
+}
+function cloudRealtimeClearTimers(){
+  if(cloudRealtimeHeartbeat){clearInterval(cloudRealtimeHeartbeat);cloudRealtimeHeartbeat=null;}
+  if(cloudRealtimeWatchdog){clearInterval(cloudRealtimeWatchdog);cloudRealtimeWatchdog=null;}
+  if(cloudRealtimeReconnectTimer){clearTimeout(cloudRealtimeReconnectTimer);cloudRealtimeReconnectTimer=null;}
+  if(cloudRealtimeFlushTimer){clearInterval(cloudRealtimeFlushTimer);cloudRealtimeFlushTimer=null;}
+}
+function cloudRealtimeStop({keepStatus=false}={}){
+  cloudRealtimeClearTimers();
+  const socket=cloudRealtimeSocket;
+  cloudRealtimeSocket=null;
+  cloudRealtimePendingRecord=null;
+  cloudRealtimeApplying=false;
+  cloudRealtimePendingNotified=false;
+  cloudRealtimeReconnectAttempt=0;
+  cloudRealtimeDirtyEditors.clear();
+  if(socket){
+    try{socket.onclose=null;socket.close(1000,'client logout');}catch(_){/* noop */}
+  }
+  if(!keepStatus)cloudRealtimeSetStatus('offline');
+}
+function cloudRealtimeEditorScope(target){
+  if(!target?.closest)return '';
+  const view=target.closest('#view-entry-act,#view-entry-lead,#view-entry-cust,#view-entry-rev,#view-entry-exp,#view-channels');
+  if(!view)return '';
+  if(target.closest('.listtools,.lead-summary-toolbar,.eventlib-toolbar,.event-task-toolbar'))return '';
+  const firstCard=[...view.children].find(child=>child.classList?.contains('card'));
+  const inEditor=view.id==='view-channels'?target.closest('#chan-editor'):(firstCard?.contains(target)&&target.closest('.formgrid'));
+  return inEditor?view.id.replace(/^view-/,''):'';
+}
+function cloudRealtimeMarkEditorDirty(target){
+  const scope=cloudRealtimeEditorScope(target);
+  if(scope)cloudRealtimeDirtyEditors.add(scope);
+}
+function cloudRealtimeClearEditor(scope){
+  if(!scope)return;
+  cloudRealtimeDirtyEditors.delete(String(scope).replace(/^view-/,''));
+  setTimeout(()=>cloudRealtimeMaybeApplyPending?.(),0);
+}
+function cloudRealtimeClearEditorForSave(view,label){
+  const key=String(view||'').replace(/^view-/,'');
+  const expected={
+    'entry-act':['保存市场活动'],
+    'entry-lead':['保存市场线索'],
+    'entry-cust':['保存客户'],
+    'entry-rev':['保存营业额'],
+    'entry-exp':['保存品牌曝光记录']
+  };
+  if(key==='channels'&&label&&label!=='自动备份')cloudRealtimeClearEditor(key);
+  else if(expected[key]?.includes(String(label||'')))cloudRealtimeClearEditor(key);
+}
+function cloudRealtimeShouldHold(){
+  if(cloudSavePending>0||window.__dashboardCloudPending)return true;
+  if(cloudRealtimeDirtyEditors.size)return true;
+  const active=document.activeElement;
+  if(active&&active!==document.body&&active!==document.documentElement&&active.matches?.('input,textarea,select,[contenteditable="true"]')){
+    const editor=active.closest('form,.modal-mask.show,.modal.show,[role="dialog"],.event-quick-editor,[data-project-form],[data-pm-form],.pm-modal-backdrop,.project-editor');
+    if(editor&&!active.readOnly&&!active.disabled)return true;
+  }
+  if(document.querySelector('.modal-mask.show,.modal.show,[role="dialog"].show,.event-quick-editor,[data-pm-modal-backdrop],[data-pm-form],.project-editor'))return true;
+  const current=typeof state!=='undefined'?state:null;
+  const activeView=document.querySelector('.view.active')?.id||'';
+  return !!(current && (
+    (activeView==='view-entry-act'&&current.editingActivity) ||
+    (activeView==='view-entry-lead'&&current.editingLead) ||
+    (activeView==='view-entry-cust'&&current.editingCustomer) ||
+    (activeView==='view-entry-exp'&&current.editingExposure) ||
+    (activeView==='view-eventlib'&&current.editingEvent)
+  ));
+}
+function cloudRealtimeRecordUpdatedAt(record){
+  const value=record?.updated_at;
+  const parsed=Date.parse(value||'');
+  return Number.isFinite(parsed)?parsed:0;
+}
+function cloudRealtimeIsStale(record){
+  const incoming=cloudRealtimeRecordUpdatedAt(record),known=cloudRealtimeRecordUpdatedAt({updated_at:cloudLastUpdatedAt});
+  return !!(incoming&&known&&incoming<=known);
+}
+function cloudRealtimeIsOwn(record){
+  // 同一账号也可能同时打开多个设备/标签页，只忽略本页刚刚成功写入的精确版本。
+  return !!(cloudRealtimeLastOwnUpdatedAt&&record?.updated_at&&String(record.updated_at)===String(cloudRealtimeLastOwnUpdatedAt));
+}
+function cloudRealtimeConflict(merge,remote){
+  cloudSaveConflict=true;
+  window.dashboardCloudConflictReport={
+    at:new Date().toISOString(),source:'realtime',
+    conflicts:merge?.conflicts||[],local:clone(state.data),remote:clone(remote)
+  };
+  const sample=(merge?.conflicts||[]).slice(0,3).map(item=>String(item.path||'').replace(/^data\./,'')).filter(Boolean).join('、');
+  cloudRealtimeSetStatus('error',sample?`实时更新与当前编辑冲突：${sample}`:'实时更新与当前编辑冲突');
+  toast(`其他成员的修改与当前编辑发生冲突${sample?`（${sample}）`:''}，系统已阻止覆盖，请刷新核对`);
+}
+async function cloudRealtimeApplyPending(record){
+  if(cloudRealtimeApplying||cloudRealtimeShouldHold()||!record)return;
+  cloudRealtimeApplying=true;
+  try{
+    const latest=await cloudFetchLatestState();
+    if(!latest?.data||cloudRealtimeIsStale(latest))return;
+    const remote=cloudEnsureDataShape(latest.data);
+    const base=cloudBusinessSnapshot(cloudLastData||{});
+    const local=cloudBusinessSnapshot(state.data||{});
+    const remoteBusiness=cloudBusinessSnapshot(remote);
+    const localChanged=dataSignature(local)!==dataSignature(base);
+    let next=remote;
+    if(localChanged){
+      const merge=window.DashboardCollaboration?.mergeThreeWay(base,local,remoteBusiness);
+      if(!merge){cloudRealtimeConflict(null,remote);return;}
+      if(merge.conflicts.length){cloudRealtimeConflict(merge,remote);return;}
+      const mergedMeta=clone(merge.merged?.meta||remote.meta||{}),remoteMeta=remote.meta||{};
+      if(Array.isArray(remoteMeta.change_log))mergedMeta.change_log=clone(remoteMeta.change_log);
+      if(remoteMeta.updated_at)mergedMeta.updated_at=remoteMeta.updated_at;
+      next={...remote,...merge.merged,meta:mergedMeta};
+    }
+    state.data=cloudEnsureDataShape(next);
+    normalizeData();
+    cloudLastData=clone(remote);
+    cloudLastLocalData=cloudBusinessSnapshot(remote);
+    cloudLastUpdatedAt=latest.updated_at||cloudLastUpdatedAt;
+    cloudRealtimePendingNotified=false;
+    cloudRealtimeSetStatus('online','已收到其他成员的最新修改');
+    window.__dashboardCloudRealtime={...(window.__dashboardCloudRealtime||{}),pending:false,updatedAt:new Date().toISOString()};
+    requestAnimationFrame(()=>{
+      renderAll();
+      window.DashboardHealth?.render();
+      window.DashboardProjects?.handleRealtimePatch?.({data:clone(state.data),updatedAt:cloudLastUpdatedAt,source:'realtime'});
+    });
+    window.dispatchEvent(new CustomEvent('dashboard:cloud-updated',{detail:{data:clone(state.data),remote:clone(remote),updatedAt:cloudLastUpdatedAt,source:'realtime'}}));
+  }catch(error){
+    console.warn('cloud realtime apply failed',error);
+    cloudRealtimeSetStatus('error',error?.message||'实时更新读取失败');
+    toast(`实时更新读取失败：${error?.message||error}`);
+  }finally{
+    cloudRealtimeApplying=false;
+    if(cloudRealtimePendingRecord&&!cloudRealtimeShouldHold()){
+      const queued=cloudRealtimePendingRecord;cloudRealtimePendingRecord=null;cloudRealtimeApplyPending(queued);
+    }
+  }
+}
+function cloudRealtimeReceive(record){
+  if(!record||String(record.id||'')!=='main'||cloudRealtimeIsOwn(record)||cloudRealtimeIsStale(record))return;
+  cloudRealtimePendingRecord=clone(record);
+  cloudRealtimeSetStatus(cloudRealtimeShouldHold()?'pending':'online',cloudRealtimeShouldHold()?'其他成员已更新，当前编辑完成后同步':'收到云端更新');
+  if(cloudRealtimeShouldHold()){
+    if(!cloudRealtimePendingNotified){
+      cloudRealtimePendingNotified=true;
+      toast('其他成员已更新看板，当前编辑完成后将自动同步；保存时会校验冲突');
+    }
+    return;
+  }
+  const queued=cloudRealtimePendingRecord;cloudRealtimePendingRecord=null;cloudRealtimeApplyPending(queued);
+}
+function cloudRealtimeHandleMessage(raw){
+  let message;
+  try{message=JSON.parse(raw?.data??raw);}catch(_){return;}
+  cloudRealtimeLastMessageAt=Date.now();
+  const payload=message?.payload||{};
+  if(message.event==='phx_reply'){
+    if(message.ref===cloudRealtimeJoinRef&&payload.status==='ok'){
+      cloudRealtimeReconnectAttempt=0;
+      cloudRealtimeSetStatus('online','Realtime 已连接');
+    }
+    if(payload.status==='error'){
+      cloudRealtimeSetStatus('error',JSON.stringify(payload.response||payload));
+      try{cloudRealtimeSocket?.close(4003,'join rejected');}catch(_){/* noop */}
+    }
+    return;
+  }
+  if(message.event==='phx_error'||message.event==='phx_close'){
+    cloudRealtimeSetStatus('error','Realtime 频道已关闭');
+    try{cloudRealtimeSocket?.close(4004,'channel closed');}catch(_){/* noop */}
+    return;
+  }
+  if(message.event!=='postgres_changes')return;
+  const data=payload.data||payload;
+  const record=data.record||data.new||payload.record||payload.new;
+  const type=String(data.type||data.eventType||payload.eventType||'UPDATE').toUpperCase();
+  if(record&&['UPDATE','INSERT'].includes(type))cloudRealtimeReceive(record);
+}
+function cloudRealtimeScheduleReconnect(){
+  if(cloudRealtimeReconnectTimer||!window.DASHBOARD_CLOUD||!cloudSession)return;
+  const attempt=Math.min(++cloudRealtimeReconnectAttempt,6);
+  const delay=Math.min(30000,1000*(2**(attempt-1)))+Math.round(Math.random()*400);
+  cloudRealtimeSetStatus('reconnecting',`将在 ${Math.ceil(delay/1000)} 秒后重连`);
+  cloudRealtimeReconnectTimer=setTimeout(()=>{cloudRealtimeReconnectTimer=null;cloudRealtimeStart();},delay);
+}
+function cloudRealtimeStart(){
+  if(!window.DASHBOARD_CLOUD||!cloudSession||!cloudConfigReady()||typeof WebSocket==='undefined'){
+    cloudRealtimeSetStatus('offline',typeof WebSocket==='undefined'?'当前浏览器不支持 WebSocket':'等待云端登录');
+    return;
+  }
+  if(cloudRealtimeSocket?.readyState===1||cloudRealtimeSocket?.readyState===0)return;
+  if(cloudRealtimeReconnectTimer){clearTimeout(cloudRealtimeReconnectTimer);cloudRealtimeReconnectTimer=null;}
+  cloudRealtimeClearTimers();
+  cloudRealtimeSetStatus(cloudRealtimeReconnectAttempt?'reconnecting':'connecting');
+  let socket;
+  try{socket=new WebSocket(cloudRealtimeEndpoint());}catch(error){cloudRealtimeSetStatus('error',error?.message||'WebSocket 创建失败');cloudRealtimeScheduleReconnect();return;}
+  cloudRealtimeSocket=socket;
+  const topic='realtime:public:dashboard_state';
+  socket.onopen=()=>{
+    if(cloudRealtimeSocket!==socket)return;
+    cloudRealtimeLastMessageAt=Date.now();
+    const joinRef=String(++cloudRealtimeRef);cloudRealtimeJoinRef=joinRef;
+    const joinMessage={topic,event:'phx_join',payload:{config:{broadcast:{ack:false,self:false},presence:{key:''},postgres_changes:[{event:'UPDATE',schema:'public',table:'dashboard_state',filter:'id=eq.main'}]},access_token:cloudSession?.access_token||''},ref:joinRef,join_ref:joinRef};
+    try{socket.send(JSON.stringify(joinMessage));}catch(error){console.warn('cloud realtime join failed',error);try{socket.close(4000,'join failed');}catch(_){/* noop */}return;}
+    cloudRealtimeHeartbeat=setInterval(()=>cloudRealtimeSend('heartbeat','phoenix',{},String(++cloudRealtimeRef)),25000);
+    cloudRealtimeWatchdog=setInterval(()=>{if(Date.now()-cloudRealtimeLastMessageAt>70000){try{socket.close(4000,'heartbeat timeout');}catch(_){/* noop */}}},30000);
+    cloudRealtimeFlushTimer=setInterval(()=>{if(cloudRealtimePendingRecord&&!cloudRealtimeShouldHold()){const queued=cloudRealtimePendingRecord;cloudRealtimePendingRecord=null;cloudRealtimeApplyPending(queued);}},1000);
+  };
+  socket.onmessage=message=>{if(cloudRealtimeSocket===socket)cloudRealtimeHandleMessage(message);};
+  socket.onerror=()=>{if(cloudRealtimeSocket===socket)cloudRealtimeSetStatus('error','Realtime 网络连接异常');};
+  socket.onclose=()=>{
+    if(cloudRealtimeSocket!==socket)return;
+    cloudRealtimeClearTimers();cloudRealtimeSocket=null;
+    if(window.DASHBOARD_CLOUD&&cloudSession)cloudRealtimeScheduleReconnect();else cloudRealtimeSetStatus('offline');
+  };
+}
+function cloudRealtimeBindLifecycle(){
+  if(cloudRealtimeLifecycleBound)return;
+  cloudRealtimeLifecycleBound=true;
+  window.addEventListener('dashboard:cloud-logout',()=>cloudRealtimeStop());
+  window.addEventListener('blur',()=>cloudRealtimeMaybeApplyPending?.());
+  document.addEventListener('visibilitychange',()=>cloudRealtimeMaybeApplyPending?.());
+  document.addEventListener('input',event=>cloudRealtimeMarkEditorDirty(event.target),true);
+  document.addEventListener('change',event=>cloudRealtimeMarkEditorDirty(event.target),true);
+  document.addEventListener('click',event=>{
+    const button=event.target.closest?.('button');
+    if(!button)return;
+    const clearScope={
+      'a-clear':'entry-act','l-clear':'entry-lead','c-clear':'entry-cust',
+      'ex-clear-btn':'entry-exp'
+    }[button.id];
+    if(clearScope){cloudRealtimeClearEditor(clearScope);return;}
+    cloudRealtimeMarkEditorDirty(button);
+  });
+}
+async function cloudRealtimeMaybeApplyPending(){
+  if(cloudRealtimePendingRecord&&!cloudRealtimeShouldHold()&&!cloudRealtimeApplying){
+    const queued=cloudRealtimePendingRecord;cloudRealtimePendingRecord=null;await cloudRealtimeApplyPending(queued);
+  }
+}
+function cloudReadSession(){
+  try{
+    const raw = localStorage.getItem(CLOUD_TOKEN_KEY);
+    if(!raw) return null;
+    const session = JSON.parse(raw);
+    if(!session?.access_token || !session?.expires_at) return null;
+    session.expired = Date.now() > (session.expires_at - 60) * 1000;
+    if(session.expired && !session.refresh_token) return null;
+    return session;
+  }catch(_){
+    return null;
+  }
+}
+async function cloudRefreshSession(){
+  if(cloudRefreshPromise) return cloudRefreshPromise;
+  if(!cloudSession?.refresh_token) throw new Error('登录已过期');
+  cloudRefreshPromise = (async()=>{
+    const res = await fetch(cloudApiUrl('/auth/v1/token?grant_type=refresh_token'), {
+      method:'POST',
+      headers:{apikey:CLOUD_CONFIG.anonKey,'Content-Type':'application/json'},
+      body:JSON.stringify({refresh_token:cloudSession.refresh_token})
+    });
+    const body = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(body.error_description || body.msg || body.message || '会话刷新失败');
+    const expiresAt = Math.floor(Date.now()/1000) + Number(body.expires_in || 3600);
+    cloudSession = {...body, expires_at:expiresAt, expired:false};
+    localStorage.setItem(CLOUD_TOKEN_KEY, JSON.stringify(cloudSession));
+    cloudSetUser();
+    cloudRealtimePushAuth();
+    return cloudSession;
+  })();
+  try{ return await cloudRefreshPromise; }
+  finally{ cloudRefreshPromise = null; }
+}
+function cloudShowLogin(msg=''){
+  const mask = $('cloud-auth');
+  if(mask) mask.classList.add('show');
+  if($('cloud-auth-error')) $('cloud-auth-error').textContent = msg;
+}
+function cloudHideLogin(){
+  $('cloud-auth')?.classList.remove('show');
+}
+function cloudSetUser(){
+  const email = cloudSession?.user?.email || '';
+  if($('cloud-user')) $('cloud-user').style.display = email ? 'inline-flex' : 'none';
+  if($('btn-cloud-logout')) $('btn-cloud-logout').style.display = email ? '' : 'none';
+  if($('cloud-user-email')) $('cloud-user-email').textContent = email;
+  if($('cloud-user-role')) $('cloud-user-role').textContent = email ? (CLOUD_ROLE_LABELS[cloudAccess?.role]||'权限待确认') : '';
+  if($('btn-cloud-members')) $('btn-cloud-members').style.display = email&&cloudCan('manage_members') ? '' : 'none';
+  if(!email) cloudRealtimeSetStatus('offline');
+}
+async function cloudLogin(email, password){
+  if(!cloudConfigReady()) throw new Error('Supabase 配置未填写,请先配置 config.js');
+  cloudRealtimeStop();
+  const res = await fetch(cloudApiUrl('/auth/v1/token?grant_type=password'), {
+    method:'POST',
+    headers:{apikey:CLOUD_CONFIG.anonKey,'Content-Type':'application/json'},
+    body:JSON.stringify({email, password})
+  });
+  const body = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(body.error_description || body.msg || body.message || '登录失败');
+  const expiresAt = Math.floor(Date.now()/1000) + Number(body.expires_in || 3600);
+  cloudSession = {...body, expires_at: expiresAt};
+  cloudSaveConflict = false;
+  localStorage.setItem(CLOUD_TOKEN_KEY, JSON.stringify(cloudSession));
+  cloudSetUser();
+  cloudHideLogin();
+}
+async function cloudRequest(path, options={}){
+  if(!cloudConfigReady()) throw new Error('Supabase 配置未填写,请先配置 config.js');
+  if(!cloudSession) throw new Error('尚未登录');
+  const {authRetried=false, ...fetchOptions} = options;
+  const res = await fetch(cloudApiUrl(path), {
+    ...fetchOptions,
+    headers: cloudAuthHeaders(fetchOptions.headers || {})
+  });
+  if(res.status === 401){
+    if(!authRetried && cloudSession?.refresh_token){
+      try{
+        await cloudRefreshSession();
+        return cloudRequest(path, {...fetchOptions, authRetried:true});
+      }catch(err){ console.warn('cloud session refresh failed', err); }
+    }
+    localStorage.removeItem(CLOUD_TOKEN_KEY);
+    cloudSession = null;
+    cloudRealtimeStop();
+    cloudSetUser();
+    cloudShowLogin('登录已过期,请重新登录');
+    throw new Error('登录已过期');
+  }
+  const text = await res.text();
+  let body = null;
+  if(text){ try{ body=JSON.parse(text); }catch(_){ body={message:text}; } }
+  if(!res.ok){
+    const parts=[body?.message,body?.details,body?.hint].filter(Boolean),error=new Error(parts.join('；')||body?.error||`请求失败 ${res.status}`);
+    error.status=res.status;error.code=body?.code||'';throw error;
+  }
+  return body;
+}
+function cloudNormalizeAccess(value,source='server'){
+  const row=Array.isArray(value)?value[0]:value,role=['admin','editor','reviewer','viewer'].includes(row?.role)?row.role:'viewer';
+  const defaults={admin:['view','edit_dashboard','review_design','create_design','delete_design','manage_members'],editor:['view','edit_dashboard','review_design','create_design'],reviewer:['view','review_design'],viewer:['view']};
+  cloudAccess={role,display_name:String(row?.display_name||''),permissions:Array.isArray(row?.permissions)?row.permissions:defaults[role],source};
+  cloudSetUser();document.body?.classList.toggle('cloud-readonly',!cloudCan('edit_dashboard'));document.body?.setAttribute('data-cloud-role',role);
+  return cloudAccess;
+}
+async function cloudLoadAccess(){
+  try{
+    let access=await cloudRequest('/rest/v1/rpc/dashboard_current_access',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(!access?.role){
+      await cloudRequest('/rest/v1/rpc/claim_first_dashboard_admin',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      access=await cloudRequest('/rest/v1/rpc/dashboard_current_access',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    }
+    if(!access?.role)throw new Error('当前账号尚未加入经营看板，请联系管理员分配权限');
+    return cloudNormalizeAccess(access,'server');
+  }catch(error){
+    if(['PGRST202','42883'].includes(error?.code)||error?.status===404){
+      console.warn('dashboard role schema not installed; temporary editor compatibility mode');
+      return cloudNormalizeAccess({role:'editor',permissions:['view','edit_dashboard','review_design','create_design']},'legacy');
+    }
+    throw error;
+  }
+}
+async function cloudLoadData(){
+  cloudSession = cloudReadSession();
+  if(!cloudSession){
+    cloudSetUser();
+    cloudShowLogin();
+    throw new Error('尚未登录');
+  }
+  if(cloudSession.expired) await cloudRefreshSession();
+  cloudSetUser();
+  await cloudLoadAccess();
+  const rows = await cloudRequest('/rest/v1/dashboard_state?id=eq.main&select=data,updated_at', {
+    headers:{Accept:'application/json'}
+  });
+  if(Array.isArray(rows) && rows[0]?.data){
+    cloudLastData = clone(rows[0].data);
+    cloudLastLocalData = cloudBusinessSnapshot(rows[0].data);
+    cloudLastUpdatedAt = rows[0].updated_at || null;
+    cloudSaveConflict = false;
+    cloudRealtimeBindLifecycle();
+    cloudRealtimeStart();
+    return rows[0].data;
+  }
+  const initial = seedData();
+  initial.meta = initial.meta || {};
+  initial.meta.cloud_initialized_at = new Date().toISOString();
+  const inserted = await cloudRequest('/rest/v1/dashboard_state?select=data,updated_at', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Prefer':'return=representation'},
+    body:JSON.stringify({id:'main', data:initial})
+  });
+  cloudLastData = clone(inserted?.[0]?.data || initial);
+  cloudLastLocalData = cloudBusinessSnapshot(cloudLastData);
+  cloudLastUpdatedAt = inserted?.[0]?.updated_at || null;
+  cloudSaveConflict = false;
+  cloudRealtimeBindLifecycle();
+  cloudRealtimeStart();
+  return cloudLastData;
+}
+function cloudEnsureDataShape(value){
+  if(!value || typeof value!=='object' || Array.isArray(value))throw new Error('云端看板数据格式无效：根节点必须是对象');
+  const normalized={...value};
+  const invalid=[];
+  if(normalized.meta==null)normalized.meta={};
+  else if(typeof normalized.meta!=='object' || Array.isArray(normalized.meta))invalid.push('meta');
+  if(normalized.channels==null)normalized.channels={tier1:[],tier2:[],tier4:[]};
+  else if(typeof normalized.channels!=='object' || Array.isArray(normalized.channels))invalid.push('channels');
+  if(!invalid.includes('channels')){
+    normalized.channels={...normalized.channels};
+    ['tier1','tier2','tier4'].forEach(key=>{
+      if(normalized.channels[key]==null)normalized.channels[key]=[];
+      else if(!Array.isArray(normalized.channels[key]))invalid.push(`channels.${key}`);
+    });
+  }
+  ['activities','ad_campaigns','ad_delivery_daily','event_library','projects','project_tasks','leads','customers','revenues','exposures','exposure_channels'].forEach(key=>{
+    if(normalized[key]==null)normalized[key]=[];
+    else if(!Array.isArray(normalized[key]))invalid.push(key);
+  });
+  if(invalid.length)throw new Error(`云端看板数据格式无效：${invalid.join('、')} 必须是${invalid.length===1?'数组或对象':'正确的集合类型'}，已停止自动迁移`);
+  return normalized;
+}
+async function cloudFetchLatestState(){
+  const rows=await cloudRequest('/rest/v1/dashboard_state?id=eq.main&select=data,updated_at',{headers:{Accept:'application/json'}});
+  return Array.isArray(rows)&&rows[0]?.data?rows[0]:null;
+}
+async function cloudPatchState(data,updatedAt){
+  const versionFilter=updatedAt?`&updated_at=eq.${encodeURIComponent(updatedAt)}`:'';
+  return cloudRequest(`/rest/v1/dashboard_state?id=eq.main${versionFilter}&select=updated_at`,{
+    method:'PATCH',
+    headers:{'Content-Type':'application/json','Prefer':'return=representation'},
+    body:JSON.stringify({data})
+  });
+}
+function cloudMergeSuccessfulAudit(data){
+  const output=clone(data);
+  output.meta=output.meta||{};
+  const current=Array.isArray(output.meta.change_log)?output.meta.change_log:[];
+  const successful=Array.isArray(cloudLastData?.meta?.change_log)?cloudLastData.meta.change_log:[];
+  const seen=new Set();
+  output.meta.change_log=[...current,...successful].filter(item=>{
+    const id=String(item?.id||'');
+    if(!id||seen.has(id))return false;
+    seen.add(id);return true;
+  }).slice(0,120);
+  return output;
+}
+function cloudPrepareQueuedSnapshot(snapshot){
+  let prepared=clone(snapshot);
+  if(cloudLastLocalData&&cloudLastData&&dataSignature(cloudBusinessSnapshot(cloudLastLocalData))!==dataSignature(cloudBusinessSnapshot(cloudLastData))){
+    const localAudit=clone(prepared.meta?.change_log||[]),localUpdatedAt=prepared.meta?.updated_at||'';
+    const merge=window.DashboardCollaboration?.mergeThreeWay(
+      cloudBusinessSnapshot(cloudLastLocalData),
+      cloudBusinessSnapshot(prepared),
+      cloudBusinessSnapshot(cloudLastData)
+    );
+    if(!merge){cloudSaveConflict=true;throw new Error('无法合并排队期间的云端新修改，请刷新后重试');}
+    if(merge.conflicts.length){
+      cloudSaveConflict=true;
+      window.dashboardCloudConflictReport={at:new Date().toISOString(),conflicts:merge.conflicts,local:prepared,remote:cloudLastData};
+      const sample=merge.conflicts.slice(0,3).map(item=>item.path.replace(/^data\./,'')).join('、');
+      throw new Error(`排队保存检测到 ${merge.conflicts.length} 处同字段冲突（${sample}），已停止覆盖`);
+    }
+    prepared=merge.merged;
+    prepared.meta=prepared.meta||{};
+    prepared.meta.change_log=localAudit;
+    if(localUpdatedAt)prepared.meta.updated_at=localUpdatedAt;
+  }
+  return cloudMergeSuccessfulAudit(prepared);
+}
+function cloudBusinessSnapshot(data){
+  const output=clone(data||{});
+  if(output.meta&&typeof output.meta==='object'){
+    delete output.meta.change_log;
+    delete output.meta.updated_at;
+  }
+  return output;
+}
+function cloudSyncSuccessfulAudit(auditItem,updatedAt){
+  if(!auditItem)return;
+  state.data.meta=state.data.meta||{};
+  const list=Array.isArray(state.data.meta.change_log)?state.data.meta.change_log:[];
+  state.data.meta.change_log=[clone(auditItem),...list.filter(item=>item?.id!==auditItem.id)].slice(0,120);
+  if(updatedAt&&(!state.data.meta.updated_at||String(state.data.meta.updated_at)<String(updatedAt)))state.data.meta.updated_at=updatedAt;
+}
+function cloudApplySaveResult(task,result){
+  let appliedMergedBusiness=false;
+  if(result.autoMerged){
+    const merge=window.DashboardCollaboration?.mergeThreeWay(
+      task.businessSnapshot,
+      cloudBusinessSnapshot(state.data),
+      cloudBusinessSnapshot(result.data)
+    );
+    if(merge&&!merge.conflicts.length){
+      const liveChangeLog=clone(state.data.meta?.change_log||[]);
+      const liveUpdatedAt=state.data.meta?.updated_at||'';
+      state.data=merge.merged;
+      state.data.meta=state.data.meta||{};
+      state.data.meta.change_log=liveChangeLog;
+      if(liveUpdatedAt)state.data.meta.updated_at=liveUpdatedAt;
+      appliedMergedBusiness=true;
+    }else if(merge?.conflicts?.length){
+      cloudSaveConflict=true;
+      window.dashboardCloudLiveMergeReport={at:new Date().toISOString(),conflicts:merge.conflicts};
+      console.warn('cloud merged data kept for next queued save because live state changed',merge.conflicts);
+    }
+  }
+  cloudSyncSuccessfulAudit(task.auditItem,task.updatedAt);
+  if(appliedMergedBusiness){
+    normalizeData();
+    requestAnimationFrame(()=>{renderAll();window.DashboardHealth?.render();toast('已自动合并其他成员的修改并保存到云端');});
+  }
+}
+async function cloudSaveData(data,label='保存数据',view=''){
+  if(cloudSaveConflict) throw new Error('检测到云端版本冲突,请先导出当前数据备份并刷新页面');
+  data=cloudPrepareQueuedSnapshot(data);
+  const requestedData=clone(data);
+  if(cloudLastData && dataSignature(cloudLastData) !== dataSignature(data)){
+    await cloudRequest('/rest/v1/dashboard_backups', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+      body:JSON.stringify({label:'自动备份', data:clone(cloudLastData)})
+    }).catch(err=>console.warn('cloud backup skipped', err));
+  }
+  let savedData=data,autoMerged=false;
+  let rows=await cloudPatchState(savedData,cloudLastUpdatedAt);
+  if(!Array.isArray(rows) || !rows.length){
+    const latest=await cloudFetchLatestState();
+    const merge=latest?.data&&window.DashboardCollaboration?.mergeThreeWay(cloudLastData||{},data,latest.data);
+    if(!latest||!merge){cloudSaveConflict=true;throw new Error('云端已有其他人的新修改，无法读取最新版本，请刷新后重试');}
+    if(merge.conflicts.length){
+      cloudSaveConflict=true;
+      window.dashboardCloudConflictReport={at:new Date().toISOString(),conflicts:merge.conflicts,local:data,remote:latest.data};
+      const sample=merge.conflicts.slice(0,3).map(item=>item.path.replace(/^data\./,'')).join('、');
+      throw new Error(`检测到 ${merge.conflicts.length} 处同字段冲突（${sample}），系统已阻止覆盖。请导出备份后刷新核对`);
+    }
+    savedData=merge.merged;
+    autoMerged=true;
+    rows=await cloudPatchState(savedData,latest.updated_at);
+    if(!Array.isArray(rows)||!rows.length){cloudSaveConflict=true;throw new Error('自动合并期间云端又发生了新修改，请刷新后重试');}
+  }
+  cloudLastData = clone(savedData);
+  cloudLastLocalData = cloudBusinessSnapshot(requestedData);
+  cloudLastUpdatedAt = rows[0].updated_at || cloudLastUpdatedAt;
+  cloudRealtimeLastOwnUpdatedAt = cloudLastUpdatedAt;
+  const changeLogPayload={label:String(label||'保存数据'),view:String(view||''),auto_merged:autoMerged,summary:backupStats(savedData)};
+  await cloudRequest('/rest/v1/dashboard_change_log',{
+    method:'POST',headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+    body:JSON.stringify(changeLogPayload)
+  }).catch(err=>console.warn('cloud change log skipped',err));
+  return {data:clone(savedData),updatedAt:cloudLastUpdatedAt,autoMerged,label:changeLogPayload.label,view:changeLogPayload.view};
+}
+async function load(){
+  try{
+    if(window.DASHBOARD_SNAPSHOT){
+      state.data = seedData();
+    }else if(window.DASHBOARD_CLOUD){
+      state.data = await cloudLoadData();
+    }else{
+      const saved = localStorage.getItem(STORE_KEY);
+      state.data = saved ? JSON.parse(saved) : seedData();
+    }
+  }catch(e){
+    console.warn(e);
+    if(window.DASHBOARD_CLOUD && !window.DASHBOARD_SNAPSHOT) throw e;
+    state.data = seedData();
+  }
+  state.data=cloudEnsureDataShape(state.data);
+  normalizeData();
+  try{
+    if(!window.DASHBOARD_SNAPSHOT) state.columnUi = JSON.parse(localStorage.getItem(COLUMN_UI_KEY) || '{}') || {};
+  }catch(e){ state.columnUi = {}; }
+  migrateExposureChannelsFromSeed();
+  if(state._needsPersist && !window.DASHBOARD_SNAPSHOT && (!window.DASHBOARD_CLOUD || cloudCan('edit_dashboard'))){
+    await Promise.resolve(persist('自动迁移数据'));
+  }
+}
+function persist(label='自动备份'){
+  if(window.DASHBOARD_CLOUD && !cloudCan('edit_dashboard')){
+    const error=new Error(`当前账号为${CLOUD_ROLE_LABELS[cloudAccess?.role]||'只读'}权限，不能修改经营数据`);
+    if(cloudLastData){state.data=clone(cloudLastData);normalizeData();requestAnimationFrame(()=>renderAll());}
+    toast(error.message);const denied=Promise.reject(error);denied.catch(()=>{});return denied;
+  }
+  const actor=cloudSession?.user?.email||'云端用户';
+  const view=document.querySelector('.view.active')?.id?.replace(/^view-/,'')||'';
+  clearAggCache();
+  if(window.DASHBOARD_CLOUD){
+    const businessSnapshot=cloudBusinessSnapshot(state.data);
+    const snapshot=clone(state.data);
+    const auditItem=window.DashboardCollaboration?.appendChange(snapshot,label,actor,view)||null;
+    snapshot.meta=snapshot.meta||{};
+    const updatedAt=auditItem?.at||new Date().toISOString();
+    snapshot.meta.updated_at=updatedAt;
+    const saveTask={snapshot,businessSnapshot,auditItem:clone(auditItem),updatedAt,label:String(label||'自动备份'),view:String(view||'')};
+    cloudSavePending++;
+    window.__dashboardCloudPending = true;
+    const task = cloudSaveQueue.then(async()=>{
+      const result=await cloudSaveData(saveTask.snapshot,saveTask.label,saveTask.view);
+      cloudApplySaveResult(saveTask,result);
+      return result;
+    });
+    cloudSaveQueue = task.catch(()=>{});
+    task
+      .then(()=>{
+        cloudRealtimeClearEditorForSave(saveTask.view,saveTask.label);
+        if(cloudSavePending === 1) toast('已保存到云端');
+      })
+      .catch(err=>{
+        console.error('cloud persist failed', err);
+        toast('云端保存失败: ' + err.message);
+      })
+      .finally(()=>{
+        cloudSavePending = Math.max(0, cloudSavePending - 1);
+        window.__dashboardCloudPending = cloudSavePending > 0;
+      });
+    return task;
+  }
+  return persistLocal(label);
+}
